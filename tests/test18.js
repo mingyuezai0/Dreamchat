@@ -264,7 +264,7 @@ async function t6(){
   $(d, '#btnAbout').click();
   const rows = d.querySelectorAll('#clList .cl-row');
   T('T6 更新日志第一行 = 当前版本', rows.length > 0 && rows[0].textContent.indexOf(APPVER) >= 0);
-  ['0.4.9','0.4.8','0.4.7','0.4.6'].forEach(function(version, i){
+  ['0.5.0','0.4.9','0.4.8','0.4.7','0.4.6'].forEach(function(version, i){
     T('T6 更新日志第 ' + (i+2) + ' 行 v' + version, rows.length > i+1 && rows[i+1].textContent.includes(version));
   });
   rows[0].click();   // 打开最新一版详情：新增 / 修复 / 优化 三个分类小标题
@@ -276,7 +276,7 @@ async function t6(){
   w.localStorage.ds_board = note;
   $(d, '#btnDocs').click();
   T('T6 文档取代黑板', !$(d, '#btnBoard') && !$(d, '#docsView').classList.contains('hidden'));
-  T('T6 入门说明模型识别', $(d, '#docsArticle').textContent.includes('自动识别可用模型'));
+  T('T6 入门说明模型识别', $(d, '#docsArticle').textContent.includes('识别模型'));
   T('T6 右侧本页目录与标题匹配', d.querySelectorAll('#docsToc button').length === d.querySelectorAll('#docsArticle h2').length);
   $(d, '#docsArticle .next-page').click();
   T('T6 下一页打开模型与界面', $(d, '#docsArticle h1').textContent === '模型与界面');
@@ -531,7 +531,7 @@ async function t10(){
   T('T10 私聊会话已创建', !!dmCv && dmCv.chars.length === 1);
   T('T10 私聊无下轮选择', Array.isArray(dmCv.selectedNext) && dmCv.selectedNext.length === 0);
   T('T10 body.dm 已切换', d.body.classList.contains('dm'));
-  T('T10 私聊隐藏 chip-row', w.getComputedStyle($(d, '.chip-row')).display === 'none');
+  T('T10 私聊隐藏人物但保留工具',w.getComputedStyle($(d,'#btnChipExpand')).display === 'none' && w.getComputedStyle($(d,'#fabWrap')).display !== 'none');
   T('T10 headerSub 显示智能体名', $(d, '#headerSub').textContent === dmCv.chars[0].name);
   T('T10 私聊设置为带名称的图标', $(d, '#btnGroupSettings').getAttribute('aria-label') === '私聊设置' && !!$(d,'#btnGroupSettings svg') && !$(d,'#btnGroupSettings').textContent);
   T('T10 FAB 关系隐藏、附件显示', $(d, '#fabMenu [data-act="rel"]').style.display === 'none' && $(d, '#fabMenu [data-act="attach"]').style.display !== 'none');
@@ -1348,27 +1348,27 @@ async function t21(){
   $(d, '.conv-item').click();
 
   // ---- 迁移：老会话按全局开关落到 off，温度回落到默认值 ----
-  T('T21 全局关闭时老会话思考等级迁移为 off', getConv(w).thinkLevel === 'off');
+  T('T21 未指定档位默认 high',getConv(w).thinkLevel === 'high');
   T('T21 老会话温度迁移为默认 0.9', getConv(w).temperature === 0.9);
   T('T21 老会话生成温度迁移为默认 0.7', getConv(w).contTemp === 0.7);
 
   // ---- 群设置回填 ----
   $(d, '#btnGroupSettings').click();
   const lv = d.querySelectorAll('#gsThinkLevel button');
-  T('T21 思考等级三档按钮 Medium/High/Max', lv.length === 3 && lv[0].textContent === 'Medium' && lv[1].textContent === 'High' && lv[2].textContent === 'Max');
-  T('T21 off 时无档位高亮', [].every.call(lv, function(b){ return !b.classList.contains('on'); }));
+  T('T21 六档',Array.from(lv,b=>b.textContent).join(',') === '关闭思考,low,medium,high,xhigh,max');
+  T('T21 high 高亮',lv[3].classList.contains('on')); lv[0].click();
   T('T21 提示语说明当前已关闭思考', $(d, '#gsThinkHint').textContent.indexOf('关闭思考') >= 0);
   T('T21 对话温度滑杆回填 0.9', $(d, '#gsTemp').value === '0.9' && $(d, '#gsTempVal').textContent === '0.9');
   T('T21 智能体滑杆同步 0.9', $(d, '#dmTemp').value === '0.9' && $(d, '#dmTempVal').textContent === '0.9');
   T('T21 生成温度滑杆回填 0.7', $(d, '#contTemp').value === '0.7' && $(d, '#contTempVal').textContent === '0.7');
 
   // ---- 选择 High + 拖动温度 ----
-  lv[1].click();
-  T('T21 选 High 后高亮且 Medium 熄灭', lv[1].classList.contains('on') && !lv[0].classList.contains('on'));
-  T('T21 选 High 后提示语显示 High', $(d, '#gsThinkHint').textContent.indexOf('High') >= 0);
-  lv[1].click();
-  T('T21 再点已选档位＝关闭思考', [].every.call(lv, function(b){ return !b.classList.contains('on'); }) && $(d, '#gsThinkHint').textContent.indexOf('关闭思考') >= 0);
-  lv[1].click();
+  lv[3].click();
+  T('T21 选 High 后高亮且 关闭 熄灭', lv[3].classList.contains('on') && !lv[0].classList.contains('on'));
+  T('T21 选 High 后提示语显示 High', $(d, '#gsThinkHint').textContent.indexOf('high') >= 0);
+  lv[3].click();
+  T('T21 重复点击不切换，显式关闭',lv[3].classList.contains('on')); lv[4].click(); T('T21 xhigh 可选',lv[4].classList.contains('on'));
+  lv[3].click();
   const gsTemp = $(d, '#gsTemp');
   gsTemp.value = '1.4';
   gsTemp.dispatchEvent(new w.Event('input', { bubbles:true }));
@@ -1397,7 +1397,7 @@ async function t21(){
 
   // ---- 关掉思考后再发：temperature 生效、不带 reasoning_effort ----
   $(d, '#btnGroupSettings').click();
-  d.querySelectorAll('#gsThinkLevel button')[1].click();   // 高亮中 → 关闭
+  d.querySelector('#gsThinkLevel [data-lv=off]').click();
   $(d, '#gsSave').click();
   T('T21 关闭思考后 thinkLevel=off', getConv(w).thinkLevel === 'off');
   fetchLog.length = 0;
@@ -1923,13 +1923,13 @@ function t34(){
   $(d, '#gsTabs [data-tab="world"]').click();
   $(d, '#gsAvTabs [data-tab="upload"]').click();
   T('T34 切换会话头像上传保留智能体选择状态', !$(d, '#dmEmojiGrid').parentNode.classList.contains('hidden'));
-  $(d, '#gsAvTabs [data-tab="emoji"]').click();
-  $(d, '#gsEmojiGrid [data-idx="9"]').click();
+  $(d, '#gsAvTabs [data-tab="default"]').click();
+  T('T34 会话只提供默认和上传', !$(d,'#gsEmojiGrid') && d.querySelectorAll('#gsAvTabs button').length === 2);
   $(d, '#gsSave').click();
   const dm = allConvs(w).find(cv => cv.mode === 'dm');
-  T('T34 分别保存会话和智能体头像', dm.avatar.value !== dm.chars[0].avatar.value);
+  T('T34 分别保存会话和智能体头像', dm.avatar === null && !!dm.chars[0].avatar.value);
   $(d, '#btnGroupSettings').click();
-  T('T34 两个头像选中状态准确恢复', $(d, '#dmEmojiGrid .selected').dataset.idx === '4' && $(d, '#gsEmojiGrid .selected').dataset.idx === '9');
+  T('T34 恢复头像时互不影响', $(d,'#dmEmojiGrid .selected').dataset.idx === '4' && $(d,'#gsAvTabs .active').dataset.tab === 'default');
   w.close();
 }
 
@@ -1942,30 +1942,28 @@ async function t35(){
   });
   const w = dom.window, d = w.document;
   $(d,'#btnSettings').click();
-  const trigger = $(d,'#settingsModal .discover');
-  const choices = $(d,'#settingsModal .model-picker select');
+  const trigger = $(d,'#settingsView .discover');
+  const choices = $(d,'#settingsView .model-results');
   const model = $(d,'#stModelText');
   jsonQueue.push({data:[{id:'alpha'},{id:'beta'},{id:'alpha'},{}]});
   trigger.click();
   await tick(2);
   T('T35 全局模型识别使用基础地址', fetchLog[0].url === 'https://api.deepseek.com/v1/models');
-  T('T35 去重并保留手填值', choices.options.length === 3 && model.value === 'deepseek-v4-flash');
-  choices.value = 'alpha';
-  choices.dispatchEvent(new w.Event('change'));
+  T('T35 去重并保留手填值', choices.children.length === 2 && model.value === 'deepseek-v4-flash');
+  choices.firstChild.click();
   $(d,'#stSave').click();
   T('T35 保存模型', JSON.parse(w.localStorage.ds_settings).model === 'alpha');
   $(d,'#btnGroupSettings').click();
   $(d,'#gsTabs [data-tab=api]').click();
   const detect = $(d,'#groupSettingsModal .discover');
-  const models = $(d,'#groupSettingsModal .model-picker select');
+  const models = $(d,'#groupSettingsModal .model-results');
   const address = $(d,'#gsApiBase');
   address.value = 'https://other.test/v1';
   jsonQueue.push({data:[{id:'beta'}]});
   detect.click();
   await tick(2);
   T('T35 无单独 Key 时只查询全局接口', fetchLog[1].url === 'https://api.deepseek.com/v1/models');
-  models.value = 'beta';
-  models.dispatchEvent(new w.Event('change'));
+  models.firstChild.click();
   $(d,'#gsSave').click();
   T('T35 会话模型可单独选择', getConv(w).model === 'beta' && getConv(w).useGlobalKeyModel);
   $(d,'#btnGroupSettings').click();
@@ -1976,7 +1974,7 @@ async function t35(){
   address.value = 'https://other.test/v2';
   address.dispatchEvent(new w.Event('input'));
   await tick(2);
-  T('T35 过期响应无法覆盖新表单', models.hidden && !models.options.length && !detect.disabled);
+  T('T35 过期响应无法覆盖新表单', models.hidden && !models.children.length && !detect.disabled);
   jsonQueue.push({data:[]});
   detect.click();
   await tick(2);
@@ -2008,9 +2006,8 @@ async function t36(){
     jsonQueue.push({data:[{id:model}]});
     $(d,'#groupSettingsModal .discover').click();
     await tick(2);
-    const select = $(d,'#groupSettingsModal .model-picker select');
-    select.value = model;
-    select.dispatchEvent(new w.Event('change'));
+    const select = $(d,'#groupSettingsModal .model-results');
+    select.firstChild.click();
     $(d,'#gsSave').click();
     const snapshot = Object.assign({},w.localStorage);
     w.close();
@@ -2031,6 +2028,8 @@ async function t36(){
     $(doc,'#btnGroupSettings').click();
     $(doc,'#gsTabs [data-tab=api]').click();
     $(doc,'#gsModel').value = '';
+    $(doc,'#gsModel').dispatchEvent(new restored.Event('input'));
+    T('T36 '+mode+' 留空使用全局模型时禁止识别',$(doc,'#groupSettingsModal .discover').disabled);
     $(doc,'#gsSave').click();
     const inherited = await send();
     T('T36 '+mode+' 清空后恢复全局模型', inherited && inherited.body.model === 'deepseek-v4-flash' && !getConv(restored).useGlobalKeyModel);
@@ -2049,6 +2048,57 @@ function t37(){
     T('T37 首帧主题 '+theme, w.document.documentElement.dataset.theme === expected);
     w.close();
   }
+}
+
+/* v0.5.1：完整存档与上下文游标分离、旧记忆进度修复、交互偏好。 */
+async function t38(){
+  const response = content => ({choices:[{message:{content}}]});
+  const old = seedConv(); old.mode='dm'; old.chars[0].lastMemAt=900;
+  old.history = Array.from({length:120},(_,i)=>({id:2000+i,status:'done',speakerId:i%2?11:'user',speaker:i%2?'小智':'我',text:'第'+i+'条测试消息'}));
+  old.calAt=120; old.worldMemAt=60;
+  const dom=boot(w=>{w.localStorage.ds_convs=JSON.stringify([old]);w.localStorage.ds_settings=settingsJson()});
+  const w=dom.window,d=w.document;
+  T('T38 长记录按页挂载',d.querySelectorAll('.msg[data-id]').length===48);
+  T('T38 旧档超出历史的记忆进度已恢复',getConv(w).chars[0].lastMemAt===0);
+  T('T38 标题仅显示百分比',/^\d+(\.\d+)?%$/.test($(d,'#btnSummary').textContent));
+  $(d,'#btnSummary').click();jsonQueue.push(response('私人总结甲'));$(d,'#btnSumManual').click(); await tick();
+  const saved=getConv(w);
+  T('T38 压缩保留全部原始消息',JSON.stringify(saved.history)===JSON.stringify(old.history));
+  T('T38 持久化上下文起点与总结进度',saved.contextStart===112 && saved.summaryThrough===120 && saved.summary==='私人总结甲');
+  const snapshot=Object.assign({},w.localStorage);w.close();
+  const restored=boot(w=>Object.assign(w.localStorage,snapshot)).window,doc=restored.document;
+  T('T38 重载仍有完整历史',getConv(restored).history.length===120);
+  $(doc,'#fabMenu [data-act=search]').click();const query=$(doc,'#searchInput');query.value='第0条测试消息';query.dispatchEvent(new restored.Event('input'));
+  $(doc,'#searchResults .search-item').click();
+  T('T38 压缩后可搜索定位早期记录',!!$(doc,'.msg[data-id="2000"].highlight'));
+  async function send(text,mem){
+    streamQueue.push(['data: {"choices":[{"delta":{"content":"好"}}]}\n\ndata: [DONE]\n\n']);
+    jsonQueue.push(mem);$(doc,'#input').value=text;$(doc,'#btnSend').click();await tick();
+  }
+  await send('再来一轮',response(''));
+  const prompt=JSON.stringify(fetchLog.find(f=>f.body.stream).body.messages);
+  T('T38 上下文发送保留的八条和新增消息',prompt.includes('第112条测试消息') && !prompt.includes('第111条测试消息') && prompt.includes('再来一轮') && !prompt.includes('私人总结甲'));
+  T('T38 空结果不推进进度',firstReal(getConv(restored)).lastMemAt===0);
+  await send('接着聊',response('提炼出的新记忆'));
+  T('T38 下轮重试后写入个人记忆',firstReal(getConv(restored)).memory==='提炼出的新记忆' && firstReal(getConv(restored)).lastMemAt===62);
+  $(doc,'#btnSummary').click(); jsonQueue.push(response('私人总结乙'));$(doc,'#btnSumManual').click();await tick();
+  const second=JSON.stringify(fetchLog.at(-1).body.messages);
+  T('T38 再次总结只读取旧总结和增量',second.includes('私人总结甲') && second.includes('接着聊') && !second.includes('第119条测试消息'));
+  T('T38 第二次压缩也没有删除记录',getConv(restored).history.length===124 && getConv(restored).contextStart===116);
+  $(doc,'#sumClose').click();$(doc,'#btnSettings').click();
+  T('T38 全局设置为侧栏内页而非弹窗',!!$(doc,'.conv-panel > #settingsView:not(.hidden)') && !$(doc,'.modal-overlay:not(.hidden)') && $(doc,'#btnSettings').classList.contains('on'));
+  $(doc,'#stThemeOpts [data-theme=dark]').click();$(doc,'#btnWorlds').click();
+  T('T38 侧栏切换取消预览',!doc.documentElement.hasAttribute('data-theme') && $(doc,'#settingsView').classList.contains('hidden') && !$(doc,'#worldView').classList.contains('hidden'));
+  $(doc,'#btnSettings').click();$(doc,'#stBack').click();
+  T('T38 全局设置返回来源页面',!$(doc,'#worldView').classList.contains('hidden'));
+  $(doc,'#btnConvs').click();$(doc,'#btnSettings').click();
+  T('T38 默认完整动画',doc.documentElement.dataset.motion==='full');
+  $(doc,'#stMotion [data-motion=less]').click();$(doc,'#stCancel').click();
+  T('T38 取消还原动画设置',doc.documentElement.dataset.motion==='full');
+  $(doc,'#btnSettings').click();$(doc,'#stMotion [data-motion=off]').click();$(doc,'#stThinkLevel [data-lv=low]').click();$(doc,'#stSave').click();
+  $(doc,'#newConvMenu [data-act=story]').click();
+  T('T38 动画设置和新会话默认思考独立保存',JSON.parse(restored.localStorage.ds_settings).motion==='off' && allConvs(restored).at(-1).thinkLevel==='low' && getConv(restored).thinkLevel==='high');
+  restored.close();
 }
 
 (async function main(){
@@ -2089,6 +2139,7 @@ function t37(){
   await t35();
   await t36();
   t37();
+  await t38();
   console.log('\ntest18: ' + pass + ' pass / ' + fail + ' fail');
   process.exit(fail ? 1 : 0);
 })();

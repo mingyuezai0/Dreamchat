@@ -19,7 +19,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * 所以这里主要做两件事：
  *   1) 把窗口（和 decorView）的底色设成当前主题的 --bg —— 系统条后面露出来的就是它；
  *   2) 用 WindowInsetsControllerCompat 切换图标明暗（浅色主题用深色图标，反之亦然）。
- * 系统条本身的高度由 Capacitor 的 adjustMarginsForEdgeToEdge=force 让 WebView 让出来。
+ * 系统条本身的高度由 MainActivity 的 WindowInsets 让 WebView 让出来。
  */
 @CapacitorPlugin(name = "ThemeBars")
 public class ThemeBarsPlugin extends Plugin {
@@ -42,8 +42,8 @@ public class ThemeBarsPlugin extends Plugin {
                     window.setBackgroundDrawable(drawable);
                     window.getDecorView().setBackground(drawable);
                     // 这两条在安卓 15+ 会被系统忽略，但老系统上仍然有用
-                    window.setStatusBarColor(color);
-                    window.setNavigationBarColor(color);
+                    window.setStatusBarColor(Color.TRANSPARENT);
+                    window.setNavigationBarColor(Color.TRANSPARENT);
                     WindowInsetsControllerCompat ctrl =
                             WindowCompat.getInsetsController(window, window.getDecorView());
                     if (ctrl != null) {

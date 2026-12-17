@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-visual"/>
 <meta name="theme-color" content="#eef1f6" id="metaTheme">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>梦语</title>
@@ -18,7 +18,7 @@ try{
   :root{
     --bg:#eef1f6; --panel:#fff; --main:#f8f8fe; --border:#e7e5f1;
     --accent:#674cce; --accent-2:#8363e3; --text:#292840; --muted:#74748c;
-    --danger:#d94155; --modal-bg:#fff; --rail:#26253f; --rail-w:80px;
+    --danger:#d94155; --modal-bg:#fff; --rail:#fff; --rail-w:80px;
     --primary:linear-gradient(115deg,#7862ed,#6950d6); --soft:#f5f5fa; --selected:#efecff;
     --glass:#ffffffbd; --glow:#ede9ff; --shadow:0 8px 32px #4530870c,0 2px 5px #45308706;
   }
@@ -28,9 +28,7 @@ try{
   button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; -webkit-tap-highlight-color:transparent;}
   input,textarea,select{font-family:inherit; font-size:14px; color:var(--text);}
 
-  /* 手机端：状态栏 / home 条安全区。让内容缩进安全区内，背景色（=当前主题的 --bg）自然填满刘海与手势条区域。
-     安卓壳里由 Capacitor 的 adjustMarginsForEdgeToEdge=force 把 WebView 让出系统条的高度（html.native 时不重复缩进），
-     因为老版本安卓 WebView 的 env(safe-area-inset-*) 恒为 0，只靠它会被系统栏盖住。 */
+  /* 网页使用安全区，Android 在 WebView 外保留系统栏高度。 */
   .app{display:flex; height:100vh; height:100dvh;
     padding-top:env(safe-area-inset-top);
     padding-bottom:env(safe-area-inset-bottom);
@@ -191,7 +189,8 @@ try{
   .chip-ex-row .char-role{margin-left:auto; font-size:11px; flex-shrink:0;}
   .chip-ex-row .chip-ex-check{margin-left:6px; font-size:13px; flex-shrink:0;}
   .chip-ex-row.on{background:var(--selected);}
-  body.dm .chip-row{display:none;}
+  body.dm .chip-row{justify-content:flex-end;}
+  body.dm .chip-row > :not(.fab){display:none;}
   /* 私聊「附件」：输入区上方的附件条 */
   #attachBar{display:none; align-items:center; gap:8px; margin:0 0 8px; padding:6px 10px; background:var(--panel); border:1px solid var(--border); border-radius:10px; font-size:13px; color:var(--text);}
   #attachBar .attach-x{margin-left:auto; cursor:pointer; color:var(--accent); font-weight:600; flex-shrink:0;}
@@ -200,11 +199,11 @@ try{
   .input-row{display:flex; flex-direction:column; gap:10px; background:var(--panel); border:1px solid var(--border); border-radius:22px; padding:16px 15px 12px; box-shadow:var(--shadow);}
   .input-row:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px var(--selected);}
   #input{width:100%; flex:none; padding:0 5px; min-height:50px; font-size:15px; line-height:1.7;}
-  .composer-tools,#quickTools{display:flex; align-items:center; gap:5px;}
-  #quickTools button,.fab-btn{width:36px; height:36px; border-radius:11px; display:grid; place-items:center; color:var(--muted);}
+  .composer-tools{display:flex; align-items:center; gap:5px;}
+  .fab-btn{width:36px; height:36px; border-radius:11px; display:grid; place-items:center; color:var(--muted);}
   .fab-btn{background:var(--soft); color:var(--text); border:1px solid var(--border);}
-  #quickTools svg,.fab-btn svg{width:20px; height:20px; stroke-width:1.8;}
-  #quickTools button:hover,.fab-btn:hover{background:var(--selected); color:var(--accent);}
+  .fab-btn svg{width:20px; height:20px; stroke-width:1.8;}
+  .fab-btn:hover{background:var(--selected); color:var(--accent);}
   .btn-send svg{width:17px; height:17px;}
   .composer-tools .btn-send{min-width:88px; gap:8px;}
   textarea{flex:1; border:none; outline:none; resize:none; max-height:120px; line-height:1.5; background:transparent; padding-top:4px;}
@@ -215,7 +214,7 @@ try{
 
   /* ---------- 输入框工具菜单 ---------- */
   .fab{position:relative; z-index:40;}
-  .fab-menu{position:absolute; bottom:calc(100% + 8px); left:0; background:var(--panel); border:1px solid var(--border); border-radius:14px; box-shadow:0 10px 28px rgba(31,36,48,.16); padding:6px; display:flex; flex-direction:column; gap:2px; max-height:60dvh; overflow-y:auto;}
+  .fab-menu{position:absolute; bottom:calc(100% + 8px); right:0; background:var(--panel); border:1px solid var(--border); border-radius:14px; box-shadow:0 10px 28px rgba(31,36,48,.16); padding:6px; display:flex; flex-direction:column; gap:2px; max-height:60dvh; overflow-y:auto;}
   .fab-menu.hidden{display:none;}
   .fab-item{display:flex; align-items:center; gap:8px; width:100%; min-width:120px; padding:9px 12px; border-radius:10px; font-size:13px; color:var(--text); text-align:left;}
   .fab-item svg{width:16px; height:16px; flex-shrink:0; color:var(--muted);}
@@ -495,6 +494,7 @@ try{
     background:var(--panel); color:var(--accent); border:1px solid var(--border);
     box-shadow:0 6px 18px rgba(20,30,60,.16); opacity:0; pointer-events:none;
     transition:opacity .2s ease, transform .2s ease;}
+  .scroll-down:not(.show){visibility:hidden;}
   .scroll-down.show{opacity:1; transform:scale(1); pointer-events:auto;}
   .scroll-down svg{width:19px; height:19px; display:block; stroke:currentColor;}
   html[data-theme="dark"] .scroll-down{box-shadow:0 6px 18px rgba(0,0,0,.5);}
@@ -591,22 +591,6 @@ try{
   /* 酒馆 · 结识 */
   .tavern-scroll{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; background:var(--main); padding:clamp(16px,3vw,44px);}
   .inn-content{max-width:960px; margin:auto;}
-  .inn-banner{position:relative; isolation:isolate; overflow:hidden; padding:48px 36px; color:white; border-radius:22px; background:linear-gradient(110deg,#352b65 10%,#6152aa 60%,#ac89e1);}
-  [data-theme=scroll] .inn-banner{background:linear-gradient(115deg,#502e28,#9b5540 60%,#e6a66d);}
-  [data-theme=dark] .inn-banner{background:linear-gradient(110deg,#181930,#362d68 60%,#7061a6);}
-  .inn-banner h1{font-size:32px; letter-spacing:2px;}
-  .inn-banner p{margin-top:10px; font-size:15px; line-height:1.6; color:#f3eeff;}
-  .inn-sky{position:absolute; inset:0 0 0 32%; z-index:-1; background:radial-gradient(circle at 48% 25%,#ffebb5 1.5px,transparent 2px),radial-gradient(circle at 68% 8%,#ffffffb0 1px,transparent 1.6px); background-size:89px 94px,54px 55px;}
-  .inn-moon{position:absolute; top:9%; right:38%; width:76px; height:76px; background:#ffedbe; border-radius:50%; box-shadow:0 0 42px #ffda9c96;}
-  .inn-sky::before,.inn-sky::after{content:''; position:absolute; inset:48% -8% -42% 6%; border-radius:50% 50% 0 0; background:#2f235964; transform:rotate(6deg);}
-  .inn-sky::after{inset:54% -8% -54% 20%; background:#2a224b99; transform:rotate(-10deg);}
-  .inn-pines{position:absolute; inset:auto 0 0 13%; height:74%; background:#221c46; clip-path:polygon(0 100%,19% 91%,16% 90%,20% 70%,18% 71%,22% 50%,26% 71%,24% 70%,28% 89%,34% 89%,31% 84%,36% 62%,33% 63%,39% 30%,45% 63%,42% 62%,47% 82%,83% 82%,88% 55%,85% 56%,91% 17%,97% 56%,94% 55%,100% 85%,100% 100%);}
-  .inn-house{position:absolute; z-index:1; right:16%; bottom:0; width:136px; height:74px; background:#3d2850; border-bottom:9px solid #281d42;}
-  .inn-house::before{content:''; position:absolute; inset:-48px -12px auto; height:58px; background:#231938; clip-path:polygon(0 100%,31% 0,78% 0,100% 100%);}
-  .inn-house::after{content:''; position:absolute; inset:-38px 42% 0 4%; background:linear-gradient(#57375e,#392347); clip-path:polygon(50% 0,100% 46%,100% 100%,0 100%,0 46%);}
-  .inn-house i,.inn-house b{position:absolute; z-index:1; background:#ffca76; box-shadow:0 0 18px #ffb457a8;}
-  .inn-house i{width:21px; height:36px; left:32px; bottom:0; border-radius:12px 12px 0 0;}
-  .inn-house b{width:27px; height:22px; right:14px; bottom:17px; background:linear-gradient(transparent 40%,#603547 40% 56%,transparent 56%),linear-gradient(90deg,#ffca76 44%,#603547 44% 56%,#ffca76 56%);}
   .inn-status:not(:empty){font-size:13px; margin-top:18px; color:var(--muted);}
   .inn-status button{font-weight:600; color:var(--accent); padding:6px 8px;}
   .inn-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin:22px 0;}
@@ -629,12 +613,6 @@ try{
   #tavernResult{overflow-wrap:anywhere;}
   #tavernResult h2{margin-bottom:12px; font-size:17px;}
   @media(max-width:740px){
-    .inn-banner{padding:30px 18px; border-radius:17px;}
-    .inn-banner h1{font-size:23px;}
-    .inn-banner p{font-size:13px; max-width:8em; text-wrap:balance;}
-    .inn-sky{left:33%;}
-    .inn-house{transform:scale(.68); transform-origin:bottom right; right:11%;}
-    .inn-moon{width:48px; height:48px; right:30%;}
     .inn-grid{grid-template-columns:minmax(0,1fr); gap:14px; margin-top:14px;}
     .inn-card{padding:18px; border-radius:16px;}
     .inn-card h2{font-size:19px; margin:0;}
@@ -744,7 +722,7 @@ try{
     .input-row{padding:12px 10px 9px; border-radius:17px; gap:4px;}
     #input{min-height:42px; font-size:16px;}
     .composer-tools .btn-send{margin-left:auto; min-width:73px;}
-    .composer-tools,#quickTools{gap:2px;}
+    .composer-tools{gap:2px;}
     .conv-list{padding:2px 8px;}
     .conv-item{padding-left:10px; gap:8px;}
     body.chat-open .conv-panel{display:none;}
@@ -761,10 +739,6 @@ try{
     .fab-item{min-height:42px; font-size:14px;}
     .fab-item svg{width:18px; height:18px;}
     body:not(.chat-open) .fab{display:none;}   /* 手机端主页不显示聊天区「＋」，只在聊天里显示 */
-    .msg-actions{opacity:0;}                     /* 手机端操作栏默认隐藏：消息滚入屏幕（on-screen）时显示 */
-    .msg.on-screen .msg-actions{opacity:1;}
-    .msg .msg-actions .msg-tool{width:36px; height:36px;}
-    .msg-tool svg{width:17px; height:17px;}
     .msg-actions button{padding:5px 10px; font-size:12px;}
     .msg-count{font-size:12px;}                  /* 字数角标随操作栏一起在消息滚入屏幕时显示 */
     #btnSummary{padding:0 5px; gap:0; white-space:nowrap; min-height:40px;}
@@ -1015,33 +989,32 @@ try{
   @keyframes splashName{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
   @media (prefers-reduced-motion: reduce){ #splash{transition:none;} .splash-logo,.splash-name{animation:none;} }
   /* 全局设置用分段切换，会话设置在宽屏上使用独立的侧栏。 */
-  :is(#settingsModal,#groupSettingsModal){backdrop-filter:blur(5px);}
-  :is(#settingsModal,#groupSettingsModal) .modal{width:650px; max-height:min(90dvh,100%); border-radius:22px; box-shadow:0 24px 90px #110d3638;}
-  :is(#settingsModal,#groupSettingsModal) h3{display:flex; align-items:center; gap:12px; font-size:19px; margin:0; padding:22px 26px;}
-  :is(#settingsModal,#groupSettingsModal) .modal-body{padding:22px 26px;}
-  :is(#settingsModal,#groupSettingsModal) .modal-actions button{min-width:90px; min-height:38px;}
-  :is(#settingsModal,#groupSettingsModal) .switch-row{display:flex; gap:14px; align-items:center; margin:21px 0 6px; font-size:14px;}
-  :is(#settingsModal,#groupSettingsModal) .switch input:checked+span{background:var(--primary);}
-  :is(#settingsModal,#groupSettingsModal) .switch:focus-within{outline:2px solid var(--accent); outline-offset:3px; border-radius:15px;}
-  :is(#settingsModal,#groupSettingsModal) .hint-text{line-height:1.7; overflow-wrap:anywhere;}
-  :is(#settingsModal,#groupSettingsModal) .gs-pane>label:first-child{margin-top:0;}
-  :is(#settingsModal,#groupSettingsModal) :is(input,textarea){min-width:0;}
-  :is(#settingsModal,#groupSettingsModal) input[type=file]{max-width:100%;}
-  :is(#settingsModal,#groupSettingsModal) :is(input[type=text],input[type=password],textarea){padding:11px 13px;}
-  :is(#settingsModal,#groupSettingsModal) .tabs button{display:flex; align-items:center; justify-content:center; gap:8px; background:var(--soft); color:var(--muted); font-weight:500;}
-  :is(#settingsModal,#groupSettingsModal) .tabs button:is(.active,:hover){background:var(--selected); color:var(--accent); font-weight:600;}
-  :is(#settingsModal,#groupSettingsModal) .tabs svg{width:18px; height:18px; flex:none; stroke-width:1.8;}
+  #groupSettingsModal{backdrop-filter:blur(5px);}
+  #groupSettingsModal .modal{width:650px; max-height:min(90dvh,100%); border-radius:22px; box-shadow:0 24px 90px #110d3638;}
+  #groupSettingsModal h3{display:flex; align-items:center; gap:12px; font-size:19px; margin:0; padding:22px 26px;}
+  #groupSettingsModal .modal-body{padding:22px 26px;}
+  #groupSettingsModal .modal-actions button{min-width:90px; min-height:38px;}
+  :is(#settingsView,#groupSettingsModal) .switch-row{display:flex; gap:14px; align-items:center; margin:21px 0 6px; font-size:14px;}
+  :is(#settingsView,#groupSettingsModal) .switch input:checked+span{background:var(--primary);}
+  :is(#settingsView,#groupSettingsModal) .switch:focus-within{outline:2px solid var(--accent); outline-offset:3px; border-radius:15px;}
+  :is(#settingsView,#groupSettingsModal) .hint-text{line-height:1.7; overflow-wrap:anywhere;}
+  :is(#settingsView,#groupSettingsModal) .gs-pane>label:first-child{margin-top:0;}
+  :is(#settingsView,#groupSettingsModal) :is(input,textarea){min-width:0;}
+  :is(#settingsView,#groupSettingsModal) input[type=file]{max-width:100%;}
+  :is(#settingsView,#groupSettingsModal) :is(input[type=text],input[type=password],textarea){padding:11px 13px;}
+  :is(#settingsView,#groupSettingsModal) .tabs button{display:flex; align-items:center; justify-content:center; gap:8px; background:var(--soft); color:var(--muted); font-weight:500;}
+  :is(#settingsView,#groupSettingsModal) .tabs button:is(.active,:hover){background:var(--selected); color:var(--accent); font-weight:600;}
+  :is(#settingsView,#groupSettingsModal) .tabs svg{width:18px; height:18px; flex:none; stroke-width:1.8;}
   .field-pair,.member-buttons{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:16px;}
   .preference-block{padding:16px 18px; border-radius:14px; background:var(--soft); margin-top:20px;}
-  :is(#settingsModal,#groupSettingsModal) .preference-block>:first-child{margin-top:0;}
-  #settingsModal h3 svg{color:var(--accent); width:23px; height:23px;}
+  :is(#settingsView,#groupSettingsModal) .preference-block>:first-child{margin-top:0;}
   #stTabs{margin:0 26px; padding:5px; background:var(--soft); border-radius:13px;}
   #stTabs button{flex:1; padding:10px 4px; font-size:14px;}
   #stTabs button.active{background:var(--panel); color:var(--accent); box-shadow:0 2px 6px #2116500e;}
   #stThemeOpts{gap:12px;}
   #stThemeOpts button{padding:7px 7px 10px; border-radius:14px;}
   #stThemeOpts button::before{content:''; display:block; height:76px; border-radius:9px; margin-bottom:9px; background:linear-gradient(90deg,var(--sample-rail) 14%,var(--sample-list) 14% 40%,transparent 40%),linear-gradient(var(--sample-ink),var(--sample-ink)) 86% 68% / 28% 13% no-repeat,linear-gradient(var(--sample-list),var(--sample-list)) 72% 36% / 35% 13% no-repeat,var(--sample-bg);}
-  #stThemeOpts [data-theme=default]{--sample-rail:#26253f; --sample-bg:#edeafd; --sample-list:white; --sample-ink:#7358df;}
+  #stThemeOpts [data-theme=default]{--sample-rail:white; --sample-bg:#edeafd; --sample-list:white; --sample-ink:#7358df;}
   #stThemeOpts [data-theme=dark]{--sample-rail:#10111c; --sample-bg:#28253b; --sample-list:#1b1e26; --sample-ink:#9284ee;}
   #stThemeOpts [data-theme=scroll]{--sample-rail:#45342e; --sample-bg:#efe0c1; --sample-list:#fff5da; --sample-ink:#a04a33;}
   #groupSettingsModal .modal{width:828px; height:min(710px,90dvh); display:grid; grid-template-columns:172px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto;}
@@ -1086,12 +1059,12 @@ try{
   #groupSettingsModal .temp-val{color:var(--accent);}
   #groupSettingsModal :is(#gsPlayer,#gsBreakPrompt){min-height:25vh; max-height:44vh;}
   @media (max-width:740px){
-    :is(#settingsModal,#groupSettingsModal){padding:max(9px,env(safe-area-inset-top)) 9px max(9px,env(safe-area-inset-bottom));}
-    :is(#settingsModal,#groupSettingsModal) .modal{max-height:min(96dvh,100%); border-radius:18px;}
-    :is(#settingsModal,#groupSettingsModal) h3{padding:14px 17px; font-size:17px;}
-    :is(#settingsModal,#groupSettingsModal) .modal-body{padding:17px;}
-    :is(#settingsModal,#groupSettingsModal) .modal-actions{padding:10px 16px;}
-    :is(#settingsModal,#groupSettingsModal) .modal-actions button{flex:1;}
+    #groupSettingsModal{padding:max(9px,env(safe-area-inset-top)) 9px max(9px,env(safe-area-inset-bottom));}
+    #groupSettingsModal .modal{max-height:min(96dvh,100%); border-radius:18px;}
+    #groupSettingsModal h3{padding:14px 17px; font-size:17px;}
+    #groupSettingsModal .modal-body{padding:17px;}
+    #groupSettingsModal .modal-actions{padding:10px 16px;}
+    #groupSettingsModal .modal-actions button{flex:1;}
     .preference-block{padding:14px;}
     #stTabs{margin-inline:16px;}
     #stThemeOpts{gap:6px;}
@@ -1125,23 +1098,22 @@ try{
   @media (max-height:500px){
     #gsTabs{display:flex; flex-direction:row; grid-row:auto; overflow-x:auto; padding:5px;}
     #gsTabs button{padding:7px 9px;}
-    :is(#settingsModal,#groupSettingsModal) .modal{display:flex; max-height:100%;}
-    :is(#settingsModal,#groupSettingsModal) h3{padding-block:6px;}
-    :is(#settingsModal,#groupSettingsModal) .modal-actions{padding-block:7px;}
+    #groupSettingsModal .modal{display:flex; max-height:100%;}
+    #groupSettingsModal h3{padding-block:6px;}
+    #groupSettingsModal .modal-actions{padding-block:7px;}
   }
   /* 模型选择和设置说明 */
-  #settingsModal [data-pane=model] :is(input[type=text],input[type=password],select){background-color:#fff; color:#292840; color-scheme:light;}
-  #settingsModal [data-pane=model] input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px white inset; -webkit-text-fill-color:#292840;}
+  #settingsView [data-pane=model] :is(input[type=text],input[type=password],select){background-color:#fff; color:#292840; color-scheme:light;}
+  #settingsView [data-pane=model] input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px white inset; -webkit-text-fill-color:#292840;}
   .model-picker{display:flex; align-items:flex-start; flex-direction:column; gap:8px; margin-top:8px;}
   .model-picker .discover{border-radius:10px; color:var(--accent); font-size:13px; background:var(--selected); min-height:38px; padding:0 14px; font-weight:600;}
   .discover:disabled{cursor:wait; opacity:.55;}
   .model-picker small{color:var(--muted); line-height:1.5;}
   .model-picker small:empty{display:none;}
-  .model-picker select{max-width:100%; min-width:0;}
   .help-line{display:flex; align-items:center; gap:6px; margin:12px 0 6px; min-width:0;}
   .help-line:first-child,.field-pair .help-line{margin-top:0;}
   .gs-pane>.field-pair{margin-top:14px;}
-  :is(#groupSettingsModal,#settingsModal) .help-line>:is(label,.temp-row,h4){margin:0;}
+  :is(#groupSettingsModal,#settingsView) .help-line>:is(label,.temp-row,h4){margin:0;}
   .help-line .switch-row,.help-line .temp-row{flex:1;}
   .help-line:has(.switch-row,.temp-row){position:relative; padding-right:58px;}
   .help-line:has(.switch-row,.temp-row) :is(.switch-row,.temp-row){flex:none; max-width:calc(100% - 30px);}
@@ -1161,7 +1133,7 @@ try{
     .field-pair{row-gap:14px;}
     .help-toggle{width:26px; height:26px;}
     .model-picker .discover{width:100%; min-height:42px;}
-    :is(#settingsModal,#groupSettingsModal) :is(input[type=text],input[type=password],textarea,select){font-size:16px;}
+    :is(#settingsView,#groupSettingsModal) :is(input[type=text],input[type=password],textarea,select){font-size:16px;}
   }
   /* 阅读和创作使用整个内容区，聊天记录保留在原会话。 */
   .reading .conv-panel{flex:1; min-width:0; border:none;}
@@ -1210,6 +1182,217 @@ try{
     #docsNav button{min-height:44px; font-size:15px;}
     #docsArticle footer button{font-size:13px; padding:9px;}
   }
+  /* 0.5.1 · 导航、菜单和固定规格控件 */
+  html:not([data-theme]) .rail{border-right:1px solid var(--border);}
+  html:not([data-theme]) .rail-btn:not(.on){color:#65657e;}
+  html:not([data-theme]) .rail-btn:not(.on):hover{color:var(--accent);background:var(--selected);}
+  .conv-header,.chat-header,.panel-header,.input-area,.panel-actions,.conv-filter,.modal-actions{flex-shrink:0;}
+  .conv-item{height:80px;}
+  .chat-header{height:78px;}
+  .chat-header>div:first-child,.model-picker,.field-pair>div,.lib-info{min-width:0;}
+  .chat-header h2,.chat-header .sub,.chip-ex-name,#attachName,.lib-info>*,.modal h3,.char-name,.chip .chip-name,.trash-name,.pick-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #btnSummary{height:40px;gap:5px;min-width:78px;justify-content:center;font-variant-numeric:tabular-nums;}
+  .chip-row .chip,.chip-row{flex-shrink:0;white-space:nowrap;}
+  .chip-row .chip{height:36px;}
+  .chip-ex-row{height:42px;}
+  .chip-expand-box{left:auto;right:44px;}
+  .fab,.fab-menu .fab-item{flex-shrink:0;}
+  .chip-ex-name{flex:1 1 0;min-width:0;}
+  .fab-menu .fab-item{height:42px;}
+  .fab-menu,.chip-expand-box{max-height:min(430px,calc(100dvh - var(--keyboard,0px) - 205px));}
+  .composer-tools .hint{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  #input{height:52px;min-height:0;overflow-y:auto;}
+  #newConvMenu{min-width:0;width:max-content;}
+  #newConvMenu .menu-item,.message-menu button{display:flex;align-items:center;gap:9px;height:42px;padding:0 12px;border-radius:9px;font-size:14px;white-space:nowrap;}
+  #newConvMenu svg,.message-menu svg{width:17px;height:17px;flex:none;}
+  #newConvMenu svg{color:var(--accent);}
+  .message-menu,body>.help-list{position:fixed;z-index:480;margin:0;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 12px 36px #14112824,0 2px 6px #1411280a;}
+  .message-menu{padding:5px;}
+  .message-menu button{width:100%;justify-content:flex-start;}
+  .message-menu button[data-act=del]{color:var(--danger);}
+  .message-menu button:hover,.message-menu button:active{background:var(--selected);}
+  body>.help-list{width:min(310px,calc(100vw - 24px));padding:14px 16px;list-style:none;}
+  body>.help-list .hint-text{font-size:14px;line-height:1.7;color:var(--text);overflow-wrap:anywhere;}
+  body>.help-list li+li{border-top:1px solid var(--border);padding-top:8px;margin-top:8px;}
+  .msg-list{overflow-anchor:none;overscroll-behavior:contain;}
+  #gsMemberList .member-row{height:68px;}
+  #gsMemberList .char-info{min-width:0;flex-wrap:nowrap;}
+  #gsMemberList .char-name{max-width:100%;}
+  .member-buttons button,.modal-actions button,.sum-btns button,.style-opts:not(#stThemeOpts) button,.gs-pane>.tabs button,.avatar-editor .tabs button,.key-row button{height:42px;padding-block:0;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  :is(#settingsView,#groupSettingsModal) input:is([type=text],[type=password]){height:44px;margin:0;}
+  #settingsView .field-pair{grid-template-columns:100%;row-gap:14px;}
+  .style-opts.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+  .model-picker{display:block;margin:0;}
+  .model-line{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:center;}
+  .model-line .discover{height:44px;width:auto;white-space:nowrap;}
+  .model-line .discover:disabled{opacity:.5;cursor:not-allowed;}
+  .model-picker small:not(:empty){display:block;margin:8px 0;}
+  .model-results:not([hidden]){overflow:auto;overscroll-behavior:contain;max-height:168px;border-radius:12px;border:1px solid var(--border);background:var(--panel);}
+  .model-results button{display:block;text-align:left;width:100%;height:41px;padding:0 12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  .model-results button:is(.on,:hover){background:var(--selected);color:var(--accent);}
+  /* 资料库控制区固定，只有结果列表滚动。 */
+  .collection .main{display:none;}
+  .collection .conv-panel{flex:1;width:auto;min-width:0;border:0;background:var(--main);}
+  .collection .panel-header{height:68px;padding:0 24px;border-bottom:1px solid var(--border);background:var(--panel);}
+  .collection .panel-title{font-size:18px;}
+  .lib-total{font-size:13px;font-variant-numeric:tabular-nums;border-radius:9px;padding:3px 9px;color:var(--accent);background:var(--selected);}
+  .collection .panel-actions.grid2,.library-search,.collection .lib-grid{width:min(100%,1180px);margin-inline:auto;}
+  .collection .panel-actions.grid2{grid-template-columns:repeat(4,minmax(0,124px));gap:10px;padding:22px 26px 14px;}
+  .collection .panel-actions.grid2 button{display:flex;align-items:center;justify-content:center;gap:7px;height:42px;white-space:nowrap;}
+  .library-search{display:flex;align-items:center;gap:10px;height:44px;flex:none;padding:0 40px;position:relative;color:var(--muted);}
+  .library-search:before{content:'';position:absolute;inset:0 26px;background:var(--panel);border:1px solid var(--border);border-radius:13px;}
+  .library-search:focus-within::before{border-color:var(--accent);}
+  .library-search svg{width:17px;height:17px;position:relative;}
+  .library-search input{flex:1;min-width:0;position:relative;background:transparent;border:0;outline:none;}
+  .collection .lib-grid{padding:18px 26px 30px;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,295px),1fr));grid-auto-rows:124px;}
+  .lib-grid .lib-card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:var(--panel);}
+  .lib-grid .lib-thumb{width:68px;height:76px;flex:none;border-radius:14px;font-size:32px;}
+  #worldGrid .lib-thumb{border-radius:5px 12px 12px 5px;border-left:4px solid var(--accent);}
+  .lib-grid .lib-info{flex:1;}
+  .lib-info .lib-name{border:none;text-align:left;padding:0 72px 0 0;font-size:16px;line-height:30px;}
+  .lib-info p{margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;font-size:13px;color:var(--muted);line-height:21px;height:42px;}
+  .lib-grid .lib-actions{top:18px;right:12px;opacity:1;gap:2px;}
+  .lib-grid .lib-act{display:grid;place-items:center;width:34px;height:34px;background:transparent;box-shadow:none;}
+  .lib-act svg{width:17px;height:17px;}
+  .lib-grid .lib-act:hover{background:var(--soft);}
+  .lib-grid .lib-empty{padding:28px 0;}
+  .lib-empty svg{display:block;margin:0 auto 12px;width:40px;height:40px;color:var(--accent);}
+  .inn-grid{margin-top:12px;}
+  .inn-status:not(:empty){margin-top:0;}
+  .inn-card{min-width:0;}
+  .inn-card p{height:46px;}
+  .tavern-derive-row button{white-space:nowrap;}
+  @media(max-width:780px),(pointer:coarse){
+    .msg[data-id],.msg.narr{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;}
+    .msg textarea{user-select:text;-webkit-user-select:text;}
+    .msg .msg-actions .msg-tool{display:none;}
+    .msg .msg-actions{opacity:1;}
+    .msg:is(.user,.narr) .msg-actions:not(:has([data-act=edit-save])){display:none;}
+    .composer-tools #btnSend{width:42px;min-width:42px;height:42px;margin:0;}
+    #btnSend span,.composer-tools .hint{display:none;}
+    #btnSend svg{width:20px;height:20px;}
+    .input-inner .input-row{flex-direction:row;align-items:center;padding:8px 9px;gap:8px;}
+    #input{min-width:0;flex:1;font-size:16px;height:48px;line-height:24px;}
+    .conv-filter input,.library-search input,input[type=text],input[type=password],textarea{font-size:16px;}
+    #groupSettingsModal{backdrop-filter:none;}
+  }
+  @media(max-width:780px){
+    .chat-header{height:64px;}
+    .conv-item{height:76px;}
+    .collection .panel-header{height:58px;padding:0 12px;}
+    .collection .panel-actions.grid2{padding:14px 12px 10px;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+    .collection .panel-actions.grid2 button{flex-direction:column;height:56px;gap:3px;padding:0;font-size:12px;}
+    .library-search{padding:0 24px;}
+    .library-search::before{inset-inline:12px;}
+    .collection .lib-grid{padding:12px;gap:10px;grid-auto-rows:108px;}
+    .lib-grid .lib-card{padding:10px;gap:10px;}
+    .lib-grid .lib-thumb{width:54px;height:64px;}
+    .lib-grid .lib-actions{top:9px;right:6px;}
+    .lib-info .lib-name{font-size:15px;}
+    .tavern-scroll{padding:12px;}
+    .inn-faces,.inn-books{height:45px;transform:scale(.65);margin-left:-32px;}
+    .inn-card h2{line-height:40px;}
+    .inn-card p{clear:both;margin-top:6px;}
+    .inn-grid{grid-template-columns:minmax(0,1fr);}
+    .model-line .discover{padding:0 10px;}
+    #stMotion button,.levels button{font-size:12px;}
+    .member-buttons button{padding-inline:4px;font-size:12px;}
+  }
+  @media(max-width:360px){
+    .inn-card{padding:12px;}
+    .inn-faces,.inn-books{display:none;}
+    .lib-grid .lib-thumb{width:44px;height:52px;}
+    .lib-grid .lib-card{gap:7px;}
+    .lib-grid .lib-act{width:30px;}
+    .lib-info .lib-name{padding-right:58px;}
+  }
+  html,body{overscroll-behavior:none;overflow:hidden;}
+  .app{position:fixed;inset:0;}
+  .typing .main{padding-bottom:var(--keyboard);}
+  .typing .conv-list,.typing .lib-grid{padding-bottom:calc(var(--keyboard) + 14px);}
+  .typing .rail{scroll-padding-bottom:var(--keyboard);}
+  .typing .modal-overlay{bottom:var(--keyboard);padding-block:8px;}
+  .typing .modal-overlay .modal{max-height:100%;}
+  .typing #groupSettingsModal .modal{height:100%;}
+  .typing #groupSettingsModal h3{display:none;}
+  .typing .input-area{padding-block:4px;}
+  @media(max-height:500px){
+    .typing .chat-header{display:none;}
+    .typing .chip-row{padding-block:0;}
+    .typing #input{height:28px;}
+    .typing .input-inner .input-row{padding-block:2px;}
+  }
+  .typing .chip-row{margin-bottom:1px;}
+  /* 不为每条历史消息创建动画图层。 */
+  @keyframes popIn{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  :root{--ease-out:cubic-bezier(.2,.8,.25,1);}
+  [data-motion=full] :is(button,.conv-item,.lib-card,.input-row,.conv-filter,.chip,.switch span){transition:color .16s,background-color .16s,border-color .16s,box-shadow .18s,opacity .14s,transform .16s var(--ease-out);}
+  [data-motion=full] :is(.message-menu,.help-list,.newconv-menu,.fab-menu,.chip-expand-box,.model-results,.img-view img,.msg .edit-box,.img-chip){animation:popIn .18s var(--ease-out);}
+  .newconv-menu{transform-origin:top right;}
+  .chip-expand-box,.fab-menu{transform-origin:bottom right;}
+  [data-motion=full] :is(.arriving,.note,.docs-page,#tavernResult,.rel-window,.msg.narr+.arriving){animation:arrive .22s var(--ease-out);}
+  [data-motion=full] .modal-overlay:not(.hidden)>.modal{animation-duration:.22s;}
+  [data-motion=full] .panel-view:not(.hidden){animation-duration:.2s;}
+  [data-motion=less] *,[data-motion=less] *::before,[data-motion=less] *::after{animation:none!important;transition:opacity .1s,color .1s,background-color .1s!important;}
+  [data-motion=less] :is(.modal-overlay,.panel-view,.message-menu,.newconv-menu,.fab-menu,.help-list):not(.hidden){animation:myOverlayIn .1s ease!important;}
+  [data-motion=off] *,[data-motion=off] *::before,[data-motion=off] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}
+  html:not([data-motion=full]) button:active,html:not([data-motion=full]) .lib-card:hover{transform:none;}
+  @media(prefers-reduced-motion:reduce){[data-motion] *{animation:none!important;transition:none!important;}}
+
+  /* 全局设置是侧栏的一级页面，不参与弹窗堆栈。 */
+  #settingsView{min-width:0; background:var(--panel); --form-width:720px; --gutter:clamp(16px,4vw,42px);}
+  #settingsView .panel-header{gap:10px;}
+  #settingsView #stTabs{flex:none; width:min(var(--form-width),calc(100% - 2 * var(--gutter))); margin:22px auto 0; flex-wrap:nowrap;}
+  #settingsView #stTabs button{height:42px; white-space:nowrap; padding:0;}
+  #settingsView #stTabs button.active{background:var(--panel); color:var(--accent);}
+  .settings-scroll{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:24px var(--gutter) 32px;}
+  #settingsView .gs-pane{width:min(100%,var(--form-width)); margin:auto;}
+  #settingsView label{display:block; font-size:14px; font-weight:600; color:var(--text); margin:22px 0 10px;}
+  #settingsView .help-line{margin:20px 0 9px; min-height:24px;}
+  #settingsView .help-line:first-child{margin-top:0;}
+  #settingsView .help-line label{margin:0;}
+  #settingsView .help-line .switch-row{display:flex;}
+  #settingsView .preference-block{padding:20px; margin-top:24px;}
+  #settingsView .preference-block .help-line:has(.switch-row){height:32px; margin-bottom:0;}
+  #settingsView .gs-pane input:not([type=checkbox]){width:100%; border:1px solid var(--border); border-radius:11px; outline:none;}
+  #settingsView .gs-pane input:focus:not([type=checkbox]){border-color:var(--accent); box-shadow:0 0 0 3px var(--selected);}
+  #settingsView .key-row button{height:44px;}
+  #settingsView .field-pair{margin-top:20px; gap:20px;}
+  #settingsView .levels{grid-template-columns:repeat(6,minmax(0,1fr));}
+  .settings-actions{display:flex; align-items:center; justify-content:flex-end; gap:12px; padding:16px max(var(--gutter),calc((100% - var(--form-width))/2)); border-top:1px solid var(--border); flex:none;}
+  .settings-actions button{min-width:108px; height:42px; padding:0 12px;}
+  .typing #settingsView{margin-bottom:var(--keyboard);}
+  @media(max-width:780px){
+    #settingsView{--gutter:14px;}
+    #settingsView #stTabs{margin-top:14px; gap:4px;}
+    #settingsView #stTabs button{font-size:13px; gap:6px; height:38px;}
+    #settingsView .levels{grid-template-columns:repeat(3,minmax(0,1fr));}
+    .settings-scroll{padding-block:18px 24px;}
+    #settingsView .help-line{margin-block:14px 7px;}
+    #settingsView .field-pair{margin-top:14px; gap:14px;}
+    #settingsView .preference-block{padding:14px; margin-top:18px;}
+    .settings-actions{padding-block:12px;}
+    .settings-actions button{flex:1; min-width:0;}
+  }
+  @media(max-width:370px){
+    #settingsView{--gutter:10px;}
+    #settingsView #stTabs svg{display:none;}
+    #settingsView #stThemeOpts button{padding-inline:3px; white-space:nowrap;}
+    #settingsView .preference-block{padding:10px;}
+    #settingsView .switch-row{font-size:12px;}
+    #settingsView .help-line:has(.switch-row){padding-right:42px;}
+    #settingsView .levels button{font-size:11px;}
+  }
+  @media(max-height:500px){
+    #settingsView .panel-header{height:42px;}
+    #settingsView #stTabs{margin-top:6px; padding:2px;}
+    #settingsView #stTabs button{height:32px;}
+    .settings-scroll,.settings-actions{padding-block:6px;}
+    .settings-actions button{height:34px;}
+  }
+  @media(max-height:600px){.typing #settingsView .panel-header,.typing #settingsView #stTabs{display:none;}}
+
 </style>
 </head>
 <body>
@@ -1272,31 +1455,100 @@ try{
 
     </div>
 
+    <section id="settingsView" class="panel-view hidden" aria-label="全局设置">
+      <header class="panel-header">
+        <button class="icon-btn" id="stBack" title="返回" aria-label="返回">←</button>
+        <span class="panel-title">全局设置</span>
+      </header>
+      <div class="tabs" id="stTabs">
+        <button data-tab="model" class="active">模型配置</button>
+        <button data-tab="ui">界面设置</button>
+      </div>
+      <div class="settings-scroll">
+      <div class="gs-pane" data-pane="model">
+        <label>接口地址（OpenAI 兼容）</label>
+        <input type="text" id="stBaseUrl" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false">
+        <p class="hint-text">默认官方 DeepSeek 地址，可改成任意 OpenAI 兼容服务的地址（各服务通常以 /v1 结尾）。</p>
+        <label>API Key（全局默认）</label>
+        <div class="key-row">
+          <input type="password" id="stKey" placeholder="sk-…" autocomplete="off">
+          <button id="stToggle" title="显示 / 隐藏">显示</button>
+        </div>
+        <p class="hint-text">填你所选接口服务商发的 API Key（可在其官网注册获取）。</p>
+        <div class="field-pair">
+          <div>
+            <label>模型名称</label>
+            <input type="text" id="stModelText" placeholder="模型名，如 deepseek-v4-flash" autocomplete="off" spellcheck="false">
+            <p class="hint-text">填好接口地址与 API Key 后可自动识别。若服务商未开放模型列表，请手动填写模型名称。</p>
+          </div>
+          <div>
+            <label>上下文长度（字数）</label>
+            <input type="text" id="stCtxLen" placeholder="默认 128000，可填 128k / 1m" autocomplete="off" spellcheck="false">
+            <p class="hint-text">用于估算总结比例和自动总结阈值，可在会话中单独设置。</p>
+          </div>
+        </div>
+        <div class="preference-block">
+          <label>思考等级</label>
+          <div class="style-opts levels" id="stThinkLevel"></div>
+          <p class="hint-text">新聊天默认使用这个等级，已有会话在「API」中单独设置。不同模型支持的等级可能不同。</p>
+        </div>
+      </div>
+      <div class="gs-pane hidden" data-pane="ui">
+        <label>交互动画</label>
+        <div class="style-opts" id="stMotion">
+          <button data-motion="off">关闭动画</button><button data-motion="less">少量动画</button><button data-motion="full">完整动画</button>
+        </div>
+        <label>UI 风格</label>
+        <div class="style-opts" id="stThemeOpts">
+          <button data-theme="default" class="on">默认风格</button>
+          <button data-theme="dark">深色风格</button>
+          <button data-theme="scroll">卷轴风格</button>
+        </div>
+        <div class="preference-block">
+          <label class="switch-row">隐藏人物栏头像
+            <span class="switch"><input type="checkbox" id="stHideChipAv"><span></span></span>
+          </label>
+          <p class="hint-text">开启后，聊天输入框上方的「下轮对话」人物选择条隐藏头像，只显示名字。</p>
+          <label class="switch-row">停留在回复开头
+            <span class="switch"><input type="checkbox" id="stKeepTop"><span></span></span>
+          </label>
+          <p class="hint-text">开启后可从头阅读正在生成的回复。关闭后，视图随最新内容滚动。点击「回到底部」可跳到最新消息。</p>
+        </div>
+      </div>
+      </div>
+      <footer class="settings-actions">
+        <button class="btn-ghost" id="stCancel">取消</button>
+        <button class="btn-primary" id="stSave">保存</button>
+      </footer>
+    </section>
+
     <div id="cardView" class="panel-view hidden">
       <div class="panel-header">
         <button class="icon-btn" id="btnBackPanel" title="返回会话">←</button>
-        <span class="panel-title">角色卡</span>
+        <span class="panel-title">角色卡</span><span class="lib-total" id="cardTotal"></span>
       </div>
       <div class="panel-actions grid2">
         <button class="btn-primary" id="btnAddCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>创建</button>
-        <button class="btn-ghost" id="btnImportCard">⬆ 导入</button>
+        <button class="btn-ghost" id="btnImportCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>导入</button>
         <button class="btn-ghost" id="btnExtractCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>提取</button>
         <button class="btn-ghost" id="btnMimicCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>模仿</button>
       </div>
+      <label class="library-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="cardFilter" aria-label="搜索角色卡" placeholder="搜索角色卡名称或内容"></label>
       <div class="lib-grid" id="cardGrid"></div>
     </div>
 
     <div id="worldView" class="panel-view hidden">
       <div class="panel-header">
         <button class="icon-btn" id="btnBackWorld" title="返回会话">←</button>
-        <span class="panel-title">世界书</span>
+        <span class="panel-title">世界书</span><span class="lib-total" id="worldTotal"></span>
       </div>
       <div class="panel-actions grid2">
         <button class="btn-primary" id="btnAddWorld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>创建</button>
-        <button class="btn-ghost" id="btnImportWorld">⬆ 导入</button>
+        <button class="btn-ghost" id="btnImportWorld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>导入</button>
         <button class="btn-ghost" id="btnExtractWorld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>提取</button>
         <button class="btn-ghost" id="btnMimicWorld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>模仿</button>
       </div>
+      <label class="library-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="worldFilter" aria-label="搜索世界书" placeholder="搜索世界书名称或内容"></label>
       <div class="lib-grid" id="worldGrid"></div>
     </div>
 
@@ -1307,13 +1559,6 @@ try{
       </div>
       <div class="tavern-scroll">
         <div class="inn-content">
-          <header class="inn-banner">
-            <div><h1>月下酒馆</h1><p>结识新角色，为故事创造世界。</p></div>
-            <div class="inn-sky" aria-hidden="true">
-              <i class="inn-moon"></i><i class="inn-pines"></i>
-              <div class="inn-house"><i></i><b></b></div>
-            </div>
-          </header>
           <div class="inn-status" id="tavernHint"></div>
           <section class="inn-grid">
             <div class="inn-card">
@@ -1437,7 +1682,7 @@ try{
       </section>
     </template>
     <div class="input-area">
-      <button id="scrollDown" class="scroll-down hidden" title="回到底部" aria-label="回到底部">
+      <button id="scrollDown" class="scroll-down" title="回到底部" aria-label="回到底部">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
       </button>
       <div class="input-inner">
@@ -1448,15 +1693,6 @@ try{
             <div id="chipBox" style="display:flex; gap:8px;"></div>
           </div>
           <button id="btnChipExpand" class="chip" title="展开所有在场角色（越重要越靠前）">⌄</button>
-          <div id="chipExpandBox" class="chip-expand-box hidden"></div>
-        </div>
-        <div id="attachBar"><span>📎</span><span id="attachName"></span><span id="attachX" class="attach-x">移除</span></div>
-        <div id="imgBar"></div>
-        <input type="file" id="attachFile" accept=".txt,.md,.markdown,.csv,.json,.log,.xml,.html,.js,.py,.java,.go,.c,.cpp,.h,.css,.yml,.yaml,.ini,.sh,.bat" style="display:none;">
-        <input type="file" id="imgFile" accept="image/*" multiple style="display:none;">
-        <div class="input-row">
-          <textarea id="input" rows="2" aria-label="输入消息" placeholder="输入消息，@ 提及角色…"></textarea>
-          <div class="composer-tools">
             <div class="fab" id="fabWrap">
               <div class="fab-menu hidden" id="fabMenu">
                 <button class="fab-item" data-act="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>搜索</button>
@@ -1474,76 +1710,22 @@ try{
                 <svg id="moreX" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
-            <div id="quickTools"></div>
+          <div id="chipExpandBox" class="chip-expand-box hidden"></div>
+        </div>
+        <div id="attachBar"><span>📎</span><span id="attachName"></span><span id="attachX" class="attach-x">移除</span></div>
+        <div id="imgBar"></div>
+        <input type="file" id="attachFile" accept=".txt,.md,.markdown,.csv,.json,.log,.xml,.html,.js,.py,.java,.go,.c,.cpp,.h,.css,.yml,.yaml,.ini,.sh,.bat" style="display:none;">
+        <input type="file" id="imgFile" accept="image/*" multiple style="display:none;">
+        <div class="input-row">
+          <textarea id="input" rows="2" aria-label="输入消息" placeholder="输入消息，@ 提及角色…"></textarea>
+          <div class="composer-tools">
             <div class="hint" id="inputHint"></div>
-            <button id="btnSend" class="btn-send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-7 18-3-8-8-3zM11 13 21 3"/></svg>发送</button>
+            <button id="btnSend" aria-label="发送" class="btn-send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-7 18-3-8-8-3zM11 13 21 3"/></svg><span>发送</span></button>
           </div>
         </div>
       </div>
     </div>
   </main>
-</div>
-
-<!-- 全局设置 -->
-<div id="settingsModal" class="modal-overlay hidden">
-  <div class="modal">
-    <h3>全局设置</h3>
-    <div class="tabs" id="stTabs">
-      <button data-tab="model" class="active">模型配置</button>
-      <button data-tab="ui">界面设置</button>
-    </div>
-    <div class="gs-pane" data-pane="model">
-      <label>接口地址（OpenAI 兼容）</label>
-      <input type="text" id="stBaseUrl" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false">
-      <p class="hint-text">默认官方 DeepSeek 地址，可改成任意 OpenAI 兼容服务的地址（各服务通常以 /v1 结尾）。</p>
-      <label>API Key（全局默认）</label>
-      <div class="key-row">
-        <input type="password" id="stKey" placeholder="sk-…" autocomplete="off">
-        <button id="stToggle" title="显示 / 隐藏">显示</button>
-      </div>
-      <p class="hint-text">填你所选接口服务商发的 API Key（可在其官网注册获取）。</p>
-      <div class="field-pair">
-        <div>
-          <label>模型名称</label>
-          <input type="text" id="stModelText" placeholder="模型名，如 deepseek-v4-flash" autocomplete="off" spellcheck="false">
-          <p class="hint-text">填好接口地址与 API Key 后可自动识别。若服务商未开放模型列表，请手动填写模型名称。</p>
-        </div>
-        <div>
-          <label>上下文长度（字数）</label>
-          <input type="text" id="stCtxLen" placeholder="默认 128000，可填 128k / 1m" autocomplete="off" spellcheck="false">
-          <p class="hint-text">用于估算总结比例和自动总结阈值，可在会话中单独设置。</p>
-        </div>
-      </div>
-      <div class="preference-block">
-        <label class="switch-row">深度思考模式（thinking）
-          <span class="switch"><input type="checkbox" id="stThinking"><span></span></span>
-        </label>
-        <p class="hint-text">仅适用于官方 DeepSeek 接口。这里决定<b>新建聊天</b>的默认档位（开启＝Medium）。已有会话以各自设置为准，可在「API」中单独调整。</p>
-      </div>
-    </div>
-    <div class="gs-pane hidden" data-pane="ui">
-      <label>UI 风格</label>
-      <div class="style-opts" id="stThemeOpts">
-        <button data-theme="default" class="on">默认风格</button>
-        <button data-theme="dark">深色风格</button>
-        <button data-theme="scroll">卷轴风格</button>
-      </div>
-      <div class="preference-block">
-        <label class="switch-row">隐藏下轮对话中的人物头像
-          <span class="switch"><input type="checkbox" id="stHideChipAv"><span></span></span>
-        </label>
-        <p class="hint-text">开启后，聊天输入框上方的「下轮对话」人物选择条隐藏头像，只显示名字。</p>
-        <label class="switch-row">生成回复时留在回复开头
-          <span class="switch"><input type="checkbox" id="stKeepTop"><span></span></span>
-        </label>
-        <p class="hint-text">开启后可从头阅读正在生成的回复。关闭后，视图随最新内容滚动。点击「回到底部」可跳到最新消息。</p>
-      </div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn-ghost" id="stCancel">取消</button>
-      <button class="btn-primary" id="stSave">保存</button>
-    </div>
-  </div>
 </div>
 
 <!-- 群设置 -->
@@ -1577,7 +1759,7 @@ try{
         <div class="temp-row"><label>对话温度</label><span class="temp-val" id="gsTempVal">0.9</span></div>
         <input type="range" class="temp-range" id="gsTemp" min="0" max="2" step="0.1" value="0.9">
         <div class="temp-ends"><span>更稳定</span><span>更有创意</span></div>
-        <p class="hint-text">控制本聊天里 AI 回复的随机性：越低越稳定保守，越高越有创意、也越容易跑偏。默认 0.9。开启「深度思考」时，思考过程不受温度影响。</p>
+        <p class="hint-text">控制本聊天里 AI 回复的随机性：越低越稳定保守，越高越有创意、也越容易跑偏。默认 0.9。开启思考时，思考过程不受温度影响。</p>
       </div>
     </div>
 
@@ -1627,7 +1809,7 @@ try{
       <div class="temp-row"><label>对话温度</label><span class="temp-val" id="dmTempVal">0.9</span></div>
       <input type="range" class="temp-range" id="dmTemp" min="0" max="2" step="0.1" value="0.9">
       <div class="temp-ends"><span>更稳定</span><span>更有创意</span></div>
-      <p class="hint-text">控制 TA 回复的随机性：越低越稳定保守，越高越有创意、也越容易跑偏。默认 0.9。开启「深度思考」时，思考过程不受温度影响。</p>
+      <p class="hint-text">控制 TA 回复的随机性：越低越稳定保守，越高越有创意、也越容易跑偏。默认 0.9。开启思考时，思考过程不受温度影响。</p>
     </div>
 
     <!-- 世界观 -->
@@ -1637,11 +1819,8 @@ try{
       <label id="gsAvLabel">群聊头像</label>
       <div class="avatar-editor">
         <div class="tabs" id="gsAvTabs">
-          <button data-tab="emoji" class="active">二次元</button>
+          <button data-tab="default" class="active">默认头像</button>
           <button data-tab="upload">上传图片</button>
-        </div>
-        <div class="tabpane" data-pane="emoji">
-          <div class="emoji-grid" id="gsEmojiGrid"></div>
         </div>
         <div class="tabpane hidden" data-pane="upload">
           <input type="file" id="gsAvFile" accept="image/*">
@@ -1686,20 +1865,16 @@ try{
       <label>接口地址（可选）</label>
       <input type="text" id="gsApiBase" placeholder="如 https://api.deepseek.com/v1，留空用全局" autocomplete="off">
       <label>模型名称（可选）</label>
-      <input type="text" id="gsModel" placeholder="如 deepseek-v4-flash，留空用全局" autocomplete="off">
+      <input type="text" id="gsModel" placeholder="留空用全局，输入后可识别" autocomplete="off">
       <label>上下文长度（字数，可选）</label>
       <input type="text" id="gsCtxLen" placeholder="留空用全局，可填 128k / 1m" autocomplete="off" spellcheck="false">
       <p class="hint-text">只影响本聊天的「总结」百分比与自动总结阈值计算；留空则用全局设置的上下文长度。</p>
       <p class="hint-text" data-help-for="gsApiKey">填写会话 Key 后可单独指定接口地址，留空时使用全局 Key 和全局地址。</p>
-      <p class="hint-text" data-help-for="gsModel">可识别当前接口提供的模型，选中后仅对此会话生效。清空名称可恢复全局模型。</p>
-      <label>思考等级（thinking）</label>
-      <div class="style-opts" id="gsThinkLevel">
-        <button data-lv="medium">Medium</button>
-        <button data-lv="high">High</button>
-        <button data-lv="max">Max</button>
-      </div>
+      <p class="hint-text" data-help-for="gsModel">留空时使用全局模型，不能识别。先输入模型名或任意前缀，再点「识别模型」从列表选择。</p>
+      <label>思考等级</label>
+      <div class="style-opts levels" id="gsThinkLevel"></div>
       <p class="hint-text" id="gsThinkHint"></p>
-      <p class="hint-text">每个聊天单独设置，改动会真实作用在请求上。只在官方 DeepSeek 接口生效（其它接口不发送该参数）。官方 DeepSeek 上 Medium 与 High 的实际强度相同，Max 最强、思考最久；想追求回复速度或让「对话温度」生效，再点一次已选中的档位即可关闭。</p>
+      <p class="hint-text">仅对此会话生效。支持的等级以服务商为准。官方 DeepSeek 开启思考时不发送对话温度。</p>
     </div>
 
     <!-- 记忆转移 -->
@@ -1751,7 +1926,7 @@ try{
       <button class="btn-ghost" id="btnSumAutoOff" style="width:100%; margin-top:10px;">关闭自动总结（回到手动）</button>
     </div>
     <label>总结内容</label>
-    <textarea id="sumContent" rows="7" readonly placeholder="点击「手动总结」，或在「自动总结」里选一个阈值后，压缩出来的总结会写在这里。压缩后较早的消息会被移除。这份总结只给你（作者 / 玩家）看，供回顾剧情、防止故事剧情发生错乱——角色不会看到它，他们只记得自己亲身经历或听说的剧情（角色记忆）。"></textarea>
+    <textarea id="sumContent" rows="7" readonly placeholder="点击「手动总结」，或在「自动总结」里选一个阈值后，压缩出来的总结会写在这里。压缩不删除消息，最近 8 条保留在上下文中。这份总结只给你（作者 / 玩家）看，供回顾剧情、防止故事剧情发生错乱——角色不会看到它，他们只记得自己亲身经历或听说的剧情（角色记忆）。"></textarea>
     <label class="switch-row" style="margin-top:10px;">同时压缩角色记忆（只精简角色自己的记忆，主要角色保留更多细节）
       <span class="switch"><input type="checkbox" id="sumCompressMem"><span></span></span>
     </label>
@@ -2290,8 +2465,7 @@ try{
 (function(){
 'use strict';
 
-// 安卓壳里系统条的高度由 Capacitor 让出来（adjustMarginsForEdgeToEdge=force），
-// 此时 CSS 的 env(safe-area-inset-*) 若再缩进一次就重复了 —— 用 html.native 把它们区分开。
+// Android 原生窗口已经扣除了系统栏高度。
 try{
   if(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web'){
     document.documentElement.classList.add('native');
@@ -2304,8 +2478,20 @@ var DEFAULT_BASE = 'https://api.deepseek.com/v1';
 var PRICES = { 'deepseek-v4-flash':{in:0.14,out:0.28}, 'deepseek-v4-pro':{in:0.435,out:0.87} }; // USD / 百万 token
 var REPLY_GAP = 1500;   // 多人轮流回复之间的间隔（毫秒）
 var CLEAR_WAIT = 5;     // 清空记录确认等待秒数
-var APP_VERSION = '0.5.0';   // 当前版本：每次更新 +0.0.1，逢十进一（0.2.9 → 0.3.0，不使用 0.2.10）
+var APP_VERSION = '0.5.1';   // 当前版本：每次更新 +0.0.1，逢十进一（0.2.9 → 0.3.0，不使用 0.2.10）
 var CHANGELOG = [            // 更新日志（v 最新在前，每次更新往列表头部加一条）
+  { v:'0.5.1', date:'2026-12-17', title:'聊天与资料库改版 · 无损压缩 · 六档思考', items:[
+    '#新增',
+    '全局设置改为保留侧边栏的独立页面，页签和底部操作固定，表单独立滚动。',
+    '手机长按消息即可删除、编辑、复制或重置，问号提示改为浮动小窗。全局设置新增关闭、少量、完整三档交互动画，默认完整。',
+    '思考等级统一为关闭思考、low、medium、high、xhigh、max，新聊天默认 high。模型名称右侧可以识别模型，下方列表点选即填入。',
+    '#修复',
+    '压缩只缩短模型上下文，不再删除聊天记录。修复旧进度导致角色记忆停更、后台更新被旧表单覆盖的问题。',
+    '调整手机键盘避让，首页搜索不再挤压页面。Android 支持透明系统栏并跟随主题切换图标明暗。',
+    '#优化',
+    '输入区合并重复工具，手机用图标发送；顶部仅显示上下文图标和占用比例。长对话分页显示，流式回复按帧更新。',
+    '默认侧栏改白，新建会话菜单配图标。酒馆、角色卡、世界书保留侧栏，去掉横幅，资料库可搜索。三种会话仅使用默认或上传头像，统一控件高度。'
+  ]},
   { v:'0.5.0', date:'2026-12-17', title:'界面与头像改版 · 模型识别 · 使用文档', items:[
     '#新增',
     '全局设置和群聊、故事、私聊的 API 设置都可以自动识别可用模型，支持选择或手动填写。',
@@ -2701,7 +2887,7 @@ var AV_STORY = '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rec
 var avatarUpdates = new Map([[OLD_CHAT,AV_CHAT],[OLD_DM,AV_DM],[OLD_STORY,AV_STORY]]);
 AV_PALETTE.forEach(function(p,i){ avatarUpdates.set(avSvg(p),ANIME_AVS[i]); });
 function displaySvg(value){ return avatarUpdates.get(value) || value; }
-var settings = { apiKey:'', model:'deepseek-v4-flash', thinking:false, theme:'default', apiBase:DEFAULT_BASE, diceFaces:DICE_DEFAULT_FACES, diceLabels:null, hideChipAvatar:false, relMode:'avatar', keepReplyTop:true, ctxLen:0, contTemp:DEFAULT_CONT_TEMP };
+var settings = { apiKey:'', model:'deepseek-v4-flash', thinkLevel:'high', motion:'full', theme:'default', apiBase:DEFAULT_BASE, diceFaces:DICE_DEFAULT_FACES, diceLabels:null, hideChipAvatar:false, relMode:'avatar', keepReplyTop:true, ctxLen:0, contTemp:DEFAULT_CONT_TEMP };
 var convs = [];
 var activeId = null;
 var seq = 1;
@@ -2711,7 +2897,7 @@ var activeCtrls = {};
 var msgEls = {};
 function defaultAvatar(){ return { mode:'svg', value:ANIME_AVS[0] }; }
 var avatarDraft = defaultAvatar();
-var gsAvatarDraft = defaultAvatar();
+var gsAvatarDraft = convDefaultAv(null);
 var libAvatarDraft = defaultAvatar();
 var dmAvatarDraft = defaultAvatar();   // 私聊「智能体」头像草稿
 var dmKwDraft = [];
@@ -2761,24 +2947,24 @@ var cards = [];
 var worlds = [];
 var trash = [];   // 垃圾桶：{ id, kind:'card'|'world'|'conv', name, at, data }
 /* 使用文档随程序离线分发，旧版便签仅在用户查看时读取。 */
-var DOCS_VERSION = 26;
+var DOCS_VERSION = 27;
 var guidePages = [
   { group:'快速开始', title:'第一次对话', intro:'准备好服务商提供的接口地址和 API Key，就可以与第一位角色聊天。', sections:[
-    ['配置模型','打开侧栏底部的「设置」，选择「模型配置」。使用官方 DeepSeek 时可沿用默认接口地址。其他服务请填写兼容 OpenAI 的基础地址，通常以 /v1 结尾。','粘贴 API Key，点「自动识别可用模型」。从列表选择模型，或手动输入服务商给出的模型名称，点「保存」。'],
+    ['配置模型','打开侧栏底部的「设置」，选择「模型配置」。使用官方 DeepSeek 时可沿用默认接口地址。其他服务请填写兼容 OpenAI 的基础地址，通常以 /v1 结尾。','粘贴 API Key，点「识别模型」。从列表选择模型，或手动输入服务商给出的模型名称，点「保存」。'],
     ['创建会话','在「会话」右上角点「＋」。新建群聊可以同时邀请多位角色，新建私聊适合一对一交流，新建故事可以一起演绎剧情。「新建攻略」和「新建模拟」目前是预留入口。'],
     ['发送第一条消息','打开群聊，点输入框上方的小智，再发送「为什么月亮有时白天也能看见？」。也可以直接发「@小智 今天月亮什么时候升起？」。','电脑上按 Enter 发送，Shift + Enter 换行。手机可左右滑动角色列表，点末尾的展开按钮查看全部在场角色。生成时点「停止」可中断回复。'],
     ['找到常用操作','会话列表可按会话名或成员名搜索。点图钉可置顶，再点一次取消。聊天右上角的齿轮打开当前会话设置。各项旁的「？」展开说明，底部的保存和取消按钮始终可用。']
   ]},
   { group:'快速开始', title:'模型与界面', intro:'全局设置提供默认值。每个群聊、故事和私聊都可以单独调整。', sections:[
-    ['识别可用模型','点「自动识别可用模型」会请求接口地址下的 /models。服务商列出的模型可能具有不同的聊天、看图和计费规则。','在会话齿轮的「API」中，如果留空会话 Key，就用全局地址和 Key 查询。选择的模型只对当前会话生效，清空模型名称后保存可恢复全局模型。使用另一家服务时请同时填写该服务的地址和 Key。'],
-    ['对话温度与思考等级','在「AI成员」或「智能体」底部调节对话温度。默认 0.9，调低让表达更稳定，调高让情节更发散。','官方 DeepSeek 接口支持在「API」选择 Medium / High / Max。再次点选当前档位可关闭思考。思考时对话温度不起作用。全局深度思考开关决定新会话的默认档位。'],
-    ['调整阅读体验','打开「设置」的「界面设置」，预览默认、深色或卷轴风格，保存后启动页也会跟随。可以隐藏下轮角色头像，或让视图留在回复开头。想看最新内容时，点向下箭头回到底部。'],
+    ['识别可用模型','点「识别模型」会请求接口地址下的 /models。服务商列出的模型可能具有不同的聊天、看图和计费规则。','在会话齿轮的「API」中，留空模型名称表示使用全局模型，识别按钮会禁用。输入名称或前缀后即可识别，未填会话 Key 时使用全局地址与 Key。选择的模型只对当前会话生效，清空模型名称后保存可恢复全局模型。使用另一家服务时请同时填写该服务的地址和 Key。'],
+    ['对话温度与思考等级','在「AI成员」或「智能体」底部调节对话温度。默认 0.9，调低让表达更稳定，调高让情节更发散。','全局与会话 API 均可选择关闭思考、low、medium、high、xhigh、max。新聊天默认 high；旧会话保留已有档位。可用档位以服务商为准，官方 DeepSeek 开启思考时不发送温度。'],
+    ['调整阅读体验','打开「设置」的「界面设置」，预览默认、深色或卷轴风格，保存后启动页也会跟随。也可选择关闭、少量或完整动画（默认完整）。可以隐藏下轮角色头像，或让视图留在回复开头。想看最新内容时，点向下箭头回到底部。'],
     ['查看用量','输入区点「＋」再选「费用」。用量来自接口返回的 token 统计。金额按已知模型单价估算，实际账单以服务商为准。']
   ]},
   { group:'会话指南', title:'群聊与成员', intro:'用角色的在场状态和点选顺序安排每一轮发言。', sections:[
     ['添加角色','点右上角齿轮，在「AI成员」中添加人物或从已有角色卡导入。编辑时可填人设、角色定位、关键词和记忆。开关控制在场状态，离场后即使被提及也会跳过。'],
     ['指定谁先说','在下轮角色栏按顺序点选，小数字是发言顺序。再次点选取消。「随机先后」会打乱这一轮顺序。电脑可以滚轮横移或按住左键拖动。','例子：先点小智，再点小美，发送「请分别解释一下彩虹，再给一个雨后拍照建议」。后发言的角色能看到前面的回答。'],
-    ['查看与修改消息','点击 AI 的头像或名字查看只读人物详情。电脑将鼠标移到消息上，手机滚到该消息，即可看到删除、编辑、复制、重置图标。','重置会移除所选消息之后的内容，再从该处生成。要保留原分支，可以先导出备份。'],
+    ['查看与修改消息','点击 AI 的头像或名字查看只读人物详情。电脑将鼠标移到消息上，手机长按消息即可从菜单选择删除、编辑、复制、重置。','重置会移除所选消息之后的内容，再从该处生成。要保留原分支，可以先导出备份。'],
     ['控制回复长度','「＋」中的「字数范围」可设上下限。「强制字数」会要求 AI 尽量写到目标字数的 ±10% 以内，实际长度受模型和输出限制影响。']
   ]},
   { group:'会话指南', title:'故事与续写', intro:'带星光的书本图标代表故事。可以从一个场景开始，也可以接着已有文本往下写。', sections:[
@@ -2788,12 +2974,12 @@ var guidePages = [
     ['人物关系','群聊和故事的「＋」可打开关系图。分析后查看人物之间的连线和关系名，也能在头像与名字之间切换。']
   ]},
   { group:'会话指南', title:'私聊与附件', intro:'私聊中的智能体会直接回复，无需逐轮点选。', sections:[
-    ['设置智能体','点齿轮进入「智能体」，设置名字、头像、人设、关键词与记忆。也能从已有角色卡导入，确认覆盖前请核对原资料。会话头像在「世界观」中单独设置。'],
+    ['设置智能体','点齿轮进入「智能体」，设置名字、头像、人设、关键词与记忆。也能从已有角色卡导入，确认覆盖前请核对原资料。会话头像在「世界观」中单独设置，只能使用默认头像或上传的图片。'],
     ['使用开场白','新建私聊时，已配置的开场白会作为首条消息。已有私聊可以编辑开场白并点击「重发开场白」。'],
-    ['发送图片和文件','点图片图标选择图片，一次最多 5 张，需要模型支持看图。点「＋」的「附件」选择文本文件，再把要提的问题写进消息框。发送前可移除选错的附件。']
+    ['发送图片和文件','点输入区右上角「＋」中的「图片」，一次最多 5 张，需要模型支持看图。点「＋」的「附件」选择文本文件，再把要提的问题写进消息框。发送前可移除选错的附件。']
   ]},
   { group:'创作与资料', title:'角色卡与世界书', intro:'角色卡保存人物资料，世界书保存背景与规则。两套资料库都支持上下滚动。', sections:[
-    ['创建与导入','在侧栏打开角色卡或世界书，点「创建」。上传头像后可拖动裁剪，也可查看原图。点「导入」选择文件类型，支持梦语 JSON、酒馆 PNG 和文本。','酒馆 PNG 会读取图中嵌入的数据并沿用图片头像。导入文本时会尝试识别格式，小说、散文等零散内容可交给 AI 整理。'],
+    ['创建与导入','在侧栏打开角色卡或世界书，可搜索名称与内容。点「创建」添加资料。上传头像后可拖动裁剪，也可查看原图。点「导入」选择文件类型，支持梦语 JSON、酒馆 PNG 和文本。','酒馆 PNG 会读取图中嵌入的数据并沿用图片头像。导入文本时会尝试识别格式，小说、散文等零散内容可交给 AI 整理。'],
     ['提取和模仿','「提取」从原文找指定人物或世界设定，「模仿」借鉴已有素材生成新设定。找不到角色时请核对名字和原文片段。生成后可编辑关键词。'],
     ['在会话中使用','在群聊或故事设置中，从「AI成员」导入角色卡，从「世界观」导入世界书。私聊可在「智能体」中覆盖角色资料。'],
     ['分享资料','卡片上的导出按钮可选择 Markdown、TXT、梦语 JSON 或酒馆 PNG。酒馆 PNG 将头像绘制在 400×600 的图中并嵌入资料。需要保留完整会话时请使用记忆转移。']
@@ -2804,7 +2990,7 @@ var guidePages = [
   ]},
   { group:'创作与资料', title:'记忆与备份', intro:'角色记忆影响角色知道什么。时间线与总结只给作者查看。', sections:[
     ['角色记忆和关键词','开启成员自动记忆后，角色会提炼亲身经历或剧情中合理知晓的事，并可能自主新增关键词。角色没有在场、没有获知的事，不应写进它的记忆。可在角色编辑页手动校对。','把地点、关系、身份或事件设为关键词，添加详细说明。被提及时，AI 会结合剧情判断如何回应。'],
-    ['总结与上下文','点右上角上下文旁的文档图标查看占用百分比。总结会压缩历史并保留最近 8 条消息，可选同步压缩角色记忆。要保留全文，请先导出。','上下文长度在全局模型配置或会话 API 中填写，支持 128k、1m 等单位。自动总结可按占用比例触发。剧情时间线在「世界观」中查看和修订。'],
+    ['总结与上下文','点右上角的图标和百分比进入总结。压缩只让最近 8 条进入后续上下文，不删除聊天记录。上滑可加载早期消息，也可以搜索和导出全文。可选同步压缩角色记忆。','上下文长度在全局模型配置或会话 API 中填写，支持 128k、1m 等单位。自动总结可按占用比例触发。剧情时间线在「世界观」中查看和修订。'],
     ['迁移到新设备','打开会话齿轮，进入「记忆转移」，导出备份文件。在另一台设备的会话列表点「＋」选择「导入记忆」。导入会创建独立会话，请在新设备另行配置 API Key。'],
     ['误删后恢复','垃圾桶保留最近删除的 30 个会话、角色卡或世界书。点「恢复」放回原处。「全部清理」会永久清空垃圾桶。单条消息删除和清空记录无法从这里恢复。']
   ]},
@@ -2876,7 +3062,11 @@ function newConv(name, chars, history){
 }
 var legacyPending = false;
 function load(){
-  try{ settings = Object.assign({apiKey:'', model:'deepseek-v4-flash', thinking:false, theme:'default', apiBase:DEFAULT_BASE}, JSON.parse(localStorage.getItem(LS.set)||'{}')); }catch(e){}
+  try{ settings = Object.assign({apiKey:'', model:'deepseek-v4-flash', thinkLevel:'high', motion:'full', theme:'default', apiBase:DEFAULT_BASE}, JSON.parse(localStorage.getItem(LS.set)||'{}')); }catch(e){}
+  delete settings.thinking;
+  settings.thinkLevel = newChatThinkLevel();
+  if(!['full','less','off'].includes(settings.motion)) settings.motion = 'full';
+  document.documentElement.dataset.motion = settings.motion;
   if(typeof settings.apiBase !== 'string' || !settings.apiBase) settings.apiBase = DEFAULT_BASE;
   if(typeof settings.model !== 'string' || !settings.model) settings.model = 'deepseek-v4-flash';
   if(settings.theme !== 'dark' && settings.theme !== 'scroll') settings.theme = 'default';
@@ -2930,8 +3120,8 @@ function load(){
     if(typeof cv.breakPrompt !== 'string') cv.breakPrompt = '';
     if(typeof cv.temperature !== 'number' || isNaN(cv.temperature) || cv.temperature < TEMP_MIN || cv.temperature > TEMP_MAX) cv.temperature = DEFAULT_TEMP;
     if(typeof cv.contTemp !== 'number' || isNaN(cv.contTemp) || cv.contTemp < TEMP_MIN || cv.contTemp > TEMP_MAX) cv.contTemp = DEFAULT_CONT_TEMP;
-    // 老会话没有思考等级：按全局「深度思考」开关迁移，升级前后行为一致
-    if(['off','medium','high','max'].indexOf(cv.thinkLevel) === -1) cv.thinkLevel = newChatThinkLevel();
+    // 保留老会话有效档位；未设置时使用新的全局默认值
+    if(Object.keys(THINK_LEVELS).indexOf(cv.thinkLevel) === -1) cv.thinkLevel = newChatThinkLevel();
     cv.ctxLen = normalizeCtxLen(cv.ctxLen);                       // 本聊天单独的上下文长度（0 = 用全局）
     cv.autoSummary = normalizeAutoSummary(cv.autoSummary, cv);    // 自动总结阈值：50 / 75 / 100（老的绝对字数会换算过来）
     cv.calDate = parseDate(cv.calDate) ? cv.calDate : '';         // 剧情日期（空 = 还没确定）
@@ -2951,9 +3141,7 @@ function load(){
       c.keywords = normalizeKw(c.keywords);
       assignId(c);
     });
-    var uc = 0;
-    cv.history.forEach(function(m){ if(m.speakerId === 'user') uc++; });
-    cv.chars.forEach(function(c){ if(typeof c.lastMemAt !== 'number') c.lastMemAt = uc; });
+    normalizeProgress(cv);
     cv.history.forEach(assignId);
     assignId(cv);
     ensureTransChar(cv);
@@ -3158,12 +3346,13 @@ function keyNote(cv){
 function apiUrl(cv){ return groupBase(cv).replace(/\/+$/, '') + '/chat/completions'; }
 /* 是否官方 DeepSeek 接口（深度思考 / 费用估算仅对它生效） */
 function isDeepseek(cv){ return String(groupBase(cv) || '').indexOf('api.deepseek.com') !== -1; }
-/* 每个聊天单独的对话温度（0.0-2.0，默认 0.9）与思考等级（off / medium / high / max） */
+/* 每个聊天单独的对话温度（0.0-2.0，默认 0.9）与思考等级（新建默认 high） */
 function convTemp(cv){ var t = Number(cv && cv.temperature); return (isFinite(t) && t >= TEMP_MIN && t <= TEMP_MAX) ? Math.round(t * 10) / 10 : DEFAULT_TEMP; }
 function curContTemp(){ var t = Number(settings.contTemp); return (isFinite(t) && t >= TEMP_MIN && t <= TEMP_MAX) ? Math.round(t * 10) / 10 : DEFAULT_CONT_TEMP; }
-function thinkLevelOf(cv){ var l = cv && cv.thinkLevel; return (l === 'medium' || l === 'high' || l === 'max') ? l : 'off'; }
-var THINK_LEVELS = { medium:'Medium', high:'High', max:'Max' };
-function newChatThinkLevel(){ return settings.thinking ? 'medium' : 'off'; }   // 全局「深度思考」作为新聊天的默认档位
+var THINK_LEVELS = {off:'关闭思考', low:'low', medium:'medium', high:'high', xhigh:'xhigh', max:'max'};
+function validLevel(level){ return Object.prototype.hasOwnProperty.call(THINK_LEVELS,level); }
+function newChatThinkLevel(){ return validLevel(settings.thinkLevel) ? settings.thinkLevel : 'high'; }
+function thinkLevelOf(cv){ return cv && validLevel(cv.thinkLevel) ? cv.thinkLevel : newChatThinkLevel(); }
 function stopAll(){
   stopFlag = true;
   Object.keys(activeCtrls).forEach(function(k){ try{ activeCtrls[k].abort(); }catch(e){} });
@@ -3171,11 +3360,12 @@ function stopAll(){
 
 /* ---------- 会话列表 ---------- */
 /* 未自定义头像时按会话模式选择图标。 */
+function uploadedCover(av){ return av && av.mode === 'upload' && /^data:image\//i.test(av.value); }
 function convDefaultAv(cv){
   return { mode:'svg', value: (cv && cv.mode === 'story') ? AV_STORY : (cv && cv.mode === 'dm') ? AV_DM : AV_CHAT };
 }
 function convAvatarInner(cv){
-  if(cv.avatar && cv.avatar.value) return avatarHtml({avatar:cv.avatar});
+  if(uploadedCover(cv.avatar)) return avatarHtml({avatar:cv.avatar});
   return avatarHtml({ avatar: convDefaultAv(cv) });
 }
 function convAvatarHtml(cv){
@@ -3193,7 +3383,7 @@ function timeLabel(t){
   return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();
 }
 function renderConvList(){
-  drawConversations();
+  if(!document.body.classList.contains('chat-open') || window.innerWidth > 780) drawConversations();
   renderChatHeader();
 }
 $('convFilter').addEventListener('input', drawConversations);
@@ -3224,7 +3414,7 @@ function drawConversations(){
     item.setAttribute('aria-current', String(cv.id === activeId));
     var last = lastMsg(cv);
     var preview;
-    if(last){ preview = (last.speakerId==='user' ? '我：' : (last.speaker||'')+'：') + String(last.text || '').replace(/\s+/g,' '); }
+    if(last){ preview = (last.speakerId==='user' ? '我：' : (last.speaker||'')+'：') + String(last.text || '').slice(0,160).replace(/\s+/g,' '); }
     else{
       var names = cv.chars.filter(function(c){return c.present && !isTransChar(c);}).map(function(c){return c.name;});
       preview = names.length ? ('成员：'+names.join('、')) : ('（空'+kindLabel(cv)+'）');
@@ -3358,16 +3548,17 @@ function doNewStory(){
 }
 document.addEventListener('click', function(){ $('newConvMenu').classList.add('hidden'); });
 
-/* 快捷按钮复用工具菜单的图标、标题与点击行为。 */
-['image','dice','search'].forEach(function(action){
-  var item = $('fabMenu').querySelector('[data-act='+action+']');
-  var shortcut = document.createElement('button');
-  shortcut.title = item.textContent.trim();
-  shortcut.appendChild(item.querySelector('svg').cloneNode(true));
-  shortcut.addEventListener('click', function(){ item.click(); });
-  $('quickTools').appendChild(shortcut);
-});
-
+var menuPaths = {
+  new:'M2 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M17 4a4 4 0 0 1 0 8M18 14q4 1 4 6M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+  dm:'M21 13a6 6 0 0 1-6 6H9l-6 3 1-5a6 6 0 0 1-1-4V9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6zM8 10h8M8 14h4',
+  story:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15',
+  guide:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 8l-3 6-5 2 2-5z',
+  sim:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
+  continue:'M14 5 19 10M4 20l5-1L22 6l-5-5L4 14zM13 21h8',
+  import:'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5'
+};
+function lineIcon(path){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'; }
+document.querySelectorAll('#newConvMenu button').forEach(function(b){ b.insertAdjacentHTML('afterbegin', lineIcon(menuPaths[b.dataset.act])); });
 function closeFabMenu(){
   var fm = $('fabMenu');
   if(!fm || fm.classList.contains('hidden')) return;
@@ -3380,7 +3571,7 @@ function setFabIcon(open){
   $('moreX').classList.toggle('hidden', !open);
 }
 $('btnMore').addEventListener('click', function(e){
-  e.stopPropagation();
+  e.stopPropagation(); closeChipExpand();
   var fm = $('fabMenu');
   var nowHidden = fm.classList.toggle('hidden');   // 展开中(未 hidden) → 收起
   setFabIcon(!nowHidden);
@@ -3460,8 +3651,12 @@ $('searchResults').addEventListener('click', function(e){
   if(!it) return;
   var id = Number(it.dataset.id);
   $('searchModal').classList.add('hidden');
+  if(!msgEls[id] && current()){
+    var index = current().history.findIndex(function(m){ return m.id === id; });
+    if(index >= 0) renderMsgs(index);
+  }
   var el = msgEls[id];
-  if(el && el.scrollIntoView) el.scrollIntoView({ block:'center', behavior:'smooth' });
+  if(el && el.scrollIntoView) el.scrollIntoView({ block:'center', behavior:fullMotion() ? 'smooth' : 'auto' });
   highlightMsg(id);
 });
 $('searchCancel').addEventListener('click', function(){ $('searchModal').classList.add('hidden'); });
@@ -3879,7 +4074,8 @@ $('importMemFile').addEventListener('change', function(){
   if(f) importBackup(f);
   this.value = '';
 });
-$('btnBack').addEventListener('click', function(){ document.body.classList.remove('chat-open'); });
+function leaveChat(){ document.body.classList.remove('chat-open'); drawConversations(); closePopup(); }
+$('btnBack').addEventListener('click',leaveChat);
 
 function renderChatHeader(){
   var cv = current();
@@ -4045,9 +4241,30 @@ function showIntro(list, cv){
   if(!intro.querySelector('canvas') && window.CanvasRenderingContext2D && window.Path2D) drawLake(intro);
   list.appendChild(intro);
 }
-function renderMsgs(){
+// 搜索远处的消息时直接显示命中处的一页，避免同步创建中间数千个消息节点。
+var HISTORY_PAGE = 48, firstRendered = 0, nextPage = null;
+function appendHistoryPage(){
+  if(nextPage === null) return;
+  var cv = current(), end = Math.min(cv.history.length,nextPage+HISTORY_PAGE);
+  var fragment = document.createDocumentFragment();
+  cv.history.slice(nextPage,end).forEach(function(m){ appendMsgEl(fragment,m); });
+  nextPage = end < cv.history.length ? end : null;
+  $('msgList').appendChild(fragment);
+}
+function prependHistory(){
+  var cv = current(), list = $('msgList');
+  if(!cv || !firstRendered) return;
+  var old = list.scrollHeight, pos = list.scrollTop, end = firstRendered;
+  firstRendered = Math.max(0, end - HISTORY_PAGE);
+  var fragment = document.createDocumentFragment();
+  cv.history.slice(firstRendered,end).forEach(function(m){ appendMsgEl(fragment,m); });
+  list.prepend(fragment);
+  list.scrollTop = pos + list.scrollHeight - old;
+}
+function renderMsgs(around){
+  closePopup();
   var list = $('msgList');
-  if(visObserver) visObserver.disconnect();
+  firstRendered = 0; nextPage = null;
   list.replaceChildren();
   msgEls = {};
   var cv = current();
@@ -4057,10 +4274,11 @@ function renderMsgs(){
     syncScrollDown();
     return;
   }
-  var messages = document.createDocumentFragment();
-  cv.history.forEach(function(m){ appendMsgEl(messages, m); });
-  list.appendChild(messages);
-  scrollBottom();
+  var start = Math.max(0,cv.history.length-HISTORY_PAGE);
+  firstRendered = Number.isInteger(around) ? Math.min(start,Math.max(0,around-HISTORY_PAGE/2)) : start;
+  nextPage = firstRendered;
+  appendHistoryPage();
+  if(!Number.isInteger(around)) scrollBottom();
 }
 function appendMsgEl(list, m){
   if(intro.parentNode === list) intro.remove();
@@ -4092,7 +4310,7 @@ function appendMsgEl(list, m){
   list.appendChild(wrap);
   msgEls[m.id] = wrap;
   setMsgText(m);
-  watchMsg(wrap);
+  if(list === $('msgList')) wrap.classList.add('arriving');
 }
 function setMsgText(m){
   var wrap = msgEls[m.id];
@@ -4108,6 +4326,7 @@ function setMsgText(m){
       if(avEl) avEl.innerHTML = avatarHtml({ avatar: npcRoleAvatar(m.npcRole) });
     }
   }
+  if(!textEl) return;
   var base = (m.speakerId === 'user') ? m.text : cleanNamePrefix(m.speaker, m.text);
   if(cv && cv.mode === 'story' && m.speakerId !== 'user') textEl.innerHTML = storyHtml(storyBodyText(base));
   else textEl.textContent = base;
@@ -4145,7 +4364,7 @@ function updateNarration(wrap, m, base){
       narrEl.dataset.next = m.id;
       narrEl.innerHTML = '<div class="narr-text"></div><div class="msg-actions">'+messageAction('narr-copy','复制旁白',ICON_COPY)+'</div>';
       parent.insertBefore(narrEl, wrap);
-      watchMsg(narrEl);
+
     }
     narrEl.querySelector('.narr-text').textContent = narrText;
   } else if(narrEl){
@@ -4235,6 +4454,7 @@ function editSave(mid){
   if(!ta) return;
   var t = ta.value.trim();
   if(!t){ showToast('内容不能为空'); ta.focus(); return; }
+  if(m.text !== t) reviseHistory(cv,cv.history.indexOf(m));
   m.text = t;
   m.status = 'done';
   cv.lastActiveAt = Date.now();
@@ -4282,7 +4502,7 @@ function resetMsg(mid){
   if(idx < 0) return;
   if(m.speakerId === 'user'){
     // 我的消息：保留本条，只删掉它之后的 AI 回复（含旁白），再让 AI 重新回应本条 —— 不丢内容，新回复也正确接在这条后面
-    cv.history.splice(idx + 1);
+    reviseHistory(cv, idx + 1, cv.history.splice(idx + 1));
     cv.lastActiveAt = Date.now();
     save(); renderMsgs(); renderConvList();
     var sel = replyTargets(cv, m.text);
@@ -4297,7 +4517,7 @@ function resetMsg(mid){
   var c = getChar(cv, m.speakerId);
   if(!c) return;
   // AI 消息：把这条回复连同它之后的消息一并删除（否则新回复会被排到旧消息后面，造成消息乱序），再让 TA 按此前剧情重新回复
-  cv.history.splice(idx);
+  reviseHistory(cv, idx, cv.history.splice(idx));
   cv.lastActiveAt = Date.now();
   save(); renderMsgs(); renderConvList();
   stopFlag = false;
@@ -4330,7 +4550,8 @@ function delMsg(mid){
       if(mem !== c.memory) c.memory = mem;
     }
   }
-  cv.history.splice(cv.history.indexOf(m), 1);
+  var pos = cv.history.indexOf(m);
+  reviseHistory(cv,pos,cv.history.splice(pos,1));
   cv.lastActiveAt = Date.now();
   save(); renderMsgs(); renderConvList();
 }
@@ -4354,22 +4575,47 @@ $('msgList').addEventListener('click', function(e){
   else if(act === 'reset') resetMsg(mid);
 });
 
-/* ---------- 手机端：消息滚入屏幕（on-screen）时才显示操作栏 ---------- */
-var visObserver = null;
-var visObserved = (typeof WeakSet !== 'undefined') ? new WeakSet() : null;
-function watchMsg(el){
-  if(!el) return;
-  if(!('IntersectionObserver' in window)){ el.classList.add('on-screen'); return; }
-  if(visObserved && visObserved.has(el)) return;
-  if(visObserved) visObserved.add(el);
-  if(!visObserver){
-    visObserver = new IntersectionObserver(function(entries){
-      entries.forEach(function(en){ en.target.classList.toggle('on-screen', en.isIntersecting); });
-    }, { threshold: 0.15 });
+/* 只在触屏/窄屏启用长按。复用消息本身的操作，避免复制一套编辑和删除逻辑。 */
+(function(){
+  var list = $('msgList'), hold, blockClickUntil = 0;
+  function mobile(){ return window.innerWidth <= 780 || isTouchUI(); }
+  function cancel(){ if(hold) clearTimeout(hold.timer); hold = null; }
+  function open(msg,x,y){
+    cancel();
+    if(!msg.isConnected || msg.querySelector('.edit-box,.streaming')) return;
+    var menu = document.createElement('div');
+    menu.className = 'message-menu';
+    msg.querySelectorAll('.msg-tool').forEach(function(tool){
+      var b = tool.cloneNode(true);
+      b.append(tool.title);
+      b.onclick = function(){ closePopup(); tool.click(); };
+      menu.appendChild(b);
+    });
+    if(!menu.childElementCount) return;
+    showPopup(menu,{left:x-18,top:y,bottom:y});
+    blockClickUntil = Date.now()+800;
   }
-  visObserver.observe(el);
-}
-
+  list.addEventListener('pointerdown',function(e){
+    cancel(); blockClickUntil = 0;
+    if(!mobile() || !e.isPrimary || e.button !== 0 || e.target.closest('button,textarea,input,a')) return;
+    var msg = e.target.closest('.msg[data-id],.msg.narr');
+    if(!msg) return;
+    var x = e.clientX, y = e.clientY;
+    hold = {x:x,y:y,timer:setTimeout(function(){ open(msg,x,y); },470)};
+  });
+  list.addEventListener('pointermove',function(e){
+    if(hold && Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9) cancel();
+  },{passive:true});
+  ['pointerup','pointercancel','scroll','pointerleave'].forEach(function(event){ list.addEventListener(event,cancel,{passive:true}); });
+  list.addEventListener('contextmenu',function(e){
+    var msg = e.target.closest('.msg[data-id],.msg.narr');
+    if(!mobile() || !msg || e.target.closest('textarea,button')) return;
+    e.preventDefault(); if(!popup) open(msg,e.clientX,e.clientY);
+  });
+  list.addEventListener('click',function(e){
+    if(e.isTrusted && Date.now()<blockClickUntil){ e.preventDefault(); e.stopImmediatePropagation(); }
+  },true);
+})();
 function addNote(text){
   var list = $('msgList');
   var n = document.createElement('div');
@@ -4387,9 +4633,11 @@ function showToast(text){
   if(toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2000);
 }
+function fullMotion(){ return settings.motion === 'full' && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 function scrollBottom(smooth){
+  if(nextPage !== null){ renderMsgs(); return; }
   var l = $('msgList');
-  if(smooth && l.scrollTo){ try{ l.scrollTo({ top:l.scrollHeight, behavior:'smooth' }); }catch(e){ l.scrollTop = l.scrollHeight; } }
+  if(smooth && l.scrollTo){ try{ l.scrollTo({ top:l.scrollHeight, behavior:fullMotion() ? 'smooth' : 'auto' }); }catch(e){ l.scrollTop = l.scrollHeight; } }
   else l.scrollTop = l.scrollHeight;
   syncScrollDown();
 }
@@ -4397,7 +4645,7 @@ function isNearBottom(){
   var l = $('msgList');
   return l.scrollTop + l.clientHeight >= l.scrollHeight - 90;
 }
-function maybeScroll(){ if(isNearBottom()) scrollBottom(); }
+
 /* 把某条消息的顶部对齐到对话区顶部（「生成回复时留在回复开头」用） */
 function stickMsgTop(el){
   var l = $('msgList');
@@ -4520,7 +4768,7 @@ function closeChipExpand(){
   if(box && !box.classList.contains('hidden')) box.classList.add('hidden');
 }
 $('btnChipExpand').addEventListener('click', function(e){
-  e.stopPropagation();
+  e.stopPropagation(); closeFabMenu();
   var box = $('chipExpandBox');
   if(box.classList.contains('hidden')){ renderChipExpand(); box.classList.remove('hidden'); }
   else box.classList.add('hidden');
@@ -4558,7 +4806,7 @@ function send(){
   if(missingKey(cv)){ addNote(keyNote(cv)); return; }
   var text = $('input').value.trim();
   if(!text && !(cv.mode === 'dm' && dmAttach) && !pendingImgs.length) return;   // 允许只发附件 / 只发图片
-  if(cv.autoSummary && estimateContextTokens(cv) >= autoSumLimit(cv) && cv.history.length >= MIN_SUMMARY_MSGS){
+  if(cv.autoSummary && estimateContextTokens(cv) >= autoSumLimit(cv) && cv.history.length - contextStart(cv) >= MIN_SUMMARY_MSGS){
     generating = true; setGenerating(true);
     addNote('上下文已达「上下文长度」的 '+cv.autoSummary+'%（约 '+fmtTokens(autoSumLimit(cv))+' 字），正在自动总结压缩…');
     summarizeContext(cv).then(function(content){
@@ -4608,7 +4856,8 @@ function replyTargets(cv, text){
 }
 function doSend(cv, text){
   if(current() !== cv) return;
-  $('input').value = ''; autoGrow();
+  if(nextPage !== null) renderMsgs();
+  $('input').value = '';
   var attach = (cv.mode === 'dm' && dmAttach) ? { name:dmAttach.name, content:dmAttach.content } : null;
   var imgsMeta = pendingImgs.length ? pendingImgs.map(function(im){ return { name:im.name, url:im.dataUrl }; }) : null;
   cv.history.push({ id:seq++, speakerId:'user', speaker:'我', role:'user', text:text, attach:attach, images:imgsMeta, status:'done' });
@@ -4701,7 +4950,7 @@ function breakPromptBlock(cv){
 function buildTransMessages(cv){
   var c = transCharOf(cv) || { transStyle:'', transFormat:'' };
   var names = cv.chars.filter(function(x){ return !isTransChar(x); }).map(function(x){ return x.name; }).join('、');
-  var recent = cv.history.filter(function(m){ return m.status !== 'streaming'; }).slice(-14);
+  var recent = recentMessages(cv, 14);
   var lines = recent.map(function(m){
     return (m.speakerId === 'user' ? '我' : msgLabel(m)) + '：' + String(m.text || '').slice(0, 320);
   }).join('\n');
@@ -4786,7 +5035,7 @@ function buildMessages(c, cv){
     '1. 上面「你的记忆」是按时间先后记的，越靠前的事发生得越早；提到过去的事时，先后顺序要与之一致，不要颠倒。\n' +
     '2. 你只知道「你的记忆」里记着的事，以及这段对话里正在发生、你亲身在场的事。你没参与、也没人告诉过你的事，你并不知情——不要凭空知道这些事，也不要提起它们。' +
     dateBlock(cv);
-  var ctx = cv.history.filter(function(m){ return m.status !== 'streaming'; }).slice(-40);
+  var ctx = recentMessages(cv, 40);
   var kwBlock = kwBlockFor(c, cv, ctx);
   if(kwBlock) sys += kwBlock;
   var msgs = [{ role:'system', content:sys }];
@@ -4823,15 +5072,23 @@ function completeLen(t, cap){
   return idx >= 0 ? idx + 1 : cap;
 }
 function generateReply(c, cv){
+  if(nextPage !== null) renderMsgs();
   var msgs = buildMessages(c, cv);
   var promptChars = contextChars(cv);   // 发请求这一刻的上下文字数，用于拿真实 prompt_tokens 校准 token 估算
   var msg = { id:seq++, speakerId:c.id, speaker:c.name, role:'ai', text:'', status:'streaming' };
   cv.history.push(msg);
   cv.lastActiveAt = Date.now();
-  save();
   appendMsgEl($('msgList'), msg);
   afterAppendScroll(msgEls[msg.id]);
 
+  var paint = 0;
+  function paintReply(){
+    paint = 0;
+    if(current() !== cv || !msgEls[msg.id]) return;
+    var follow = settings.keepReplyTop === false && isNearBottom();
+    setMsgText(msg);
+    if(follow) scrollBottom(); else queueScrollDown();
+  }
   var ctrl = new AbortController();
   activeCtrls[c.id] = ctrl;
   var usage = null;   // 接口回报的真实 token 用量（拿不到就退回估算）
@@ -4842,6 +5099,7 @@ function generateReply(c, cv){
     if(tLv === 'off'){ body.thinking = { type:'disabled' }; body.temperature = convTemp(cv); }
     else { body.thinking = { type:'enabled' }; body.reasoning_effort = tLv; }   // 思考模式不支持 temperature，故不发送
   } else {
+    if(tLv !== 'off') body.reasoning_effort = tLv;
     body.temperature = convTemp(cv);   // 非官方 DeepSeek 接口：不带 DeepSeek 特有的 thinking 字段
   }
 
@@ -4849,7 +5107,7 @@ function generateReply(c, cv){
   var gk = groupKey(cv);
   if(gk && gk.trim()) hdrs['Authorization'] = 'Bearer '+gk;   // 无 Key 时不带 Authorization（避免发空的 Bearer token）
   function postReq(withUsage){
-    var payload = JSON.parse(JSON.stringify(body));
+    var payload = Object.assign({},body);
     if(!withUsage) delete payload.stream_options;
     return fetch(apiUrl(cv), {
       method:'POST',
@@ -4860,6 +5118,15 @@ function generateReply(c, cv){
   }
   return postReq(true).then(function(res){
     // 少数接口不认 stream_options，会直接 400：去掉它再试一次，避免整条回复失败
+    if((res.status === 400 || res.status === 422) && body.reasoning_effort && !isDeepseek(cv)){
+      return res.clone().text().then(function(error){
+        if(/reasoning[_ ]effort/i.test(error)){
+          delete body.reasoning_effort;
+          showToast('接口不支持该思考等级，改用模型默认设置');
+        }
+        return postReq(false);
+      });
+    }
     if(res.status === 400 && body.stream_options) return postReq(false);
     return res;
   }).then(function(res){
@@ -4898,8 +5165,7 @@ function generateReply(c, cv){
               } else {
                 msg.text += d.content;
               }
-              setMsgText(msg);
-              if(settings.keepReplyTop !== false) updateScrollDown(); else maybeScroll();
+              if(!paint) paint = window.requestAnimationFrame ? window.requestAnimationFrame(paintReply) : setTimeout(paintReply,16);
             }
           }catch(e){}
         }
@@ -4923,7 +5189,8 @@ function generateReply(c, cv){
     msg.status = 'error';
   }).finally(function(){
     delete activeCtrls[c.id];
-    setMsgText(msg); save(); renderConvList();
+    if(paint){ if(window.cancelAnimationFrame) window.cancelAnimationFrame(paint); else clearTimeout(paint); }
+    paintReply(); save(['convs']); renderConvList();
     if(msg.status === 'done'){ updateMemory(c, cv); updateStoryline(cv); }
   });
 }
@@ -4932,7 +5199,7 @@ function generateReply(c, cv){
 /* 记忆提炼只拿角色「亲历」的轮次：按「我」的发言把近期对话切成一轮一轮，
    角色只记住自己参与回复的轮次，避免把角色不在场、不知情时发生的事写进记忆 */
 function memoryCtxFor(c, cv){
-  var hist = cv.history.filter(function(m){ return m.status !== 'streaming'; }).slice(-24);
+  var hist = cv.history.slice(-25).filter(function(m){ return m.status !== 'streaming'; }).slice(-24);
   var rounds = [], cur = [];
   for(var i = 0; i < hist.length; i++){
     var m = hist[i];
@@ -4948,13 +5215,48 @@ function memoryCtxFor(c, cv){
   });
   return out;
 }
+var historyRevision = new WeakMap(), memoryJobs = new WeakMap();
+function normalizeProgress(cv){
+  var count = userMsgCount(cv);
+  cv.chars.forEach(function(c){
+    if(!Number.isSafeInteger(c.lastMemAt) || c.lastMemAt < 0 || c.lastMemAt > count) c.lastMemAt = 0;
+  });
+  if(cv.worldMemAt > count) cv.worldMemAt = 0;
+}
+function reviseHistory(cv, index, removed){
+  historyRevision.set(cv, (historyRevision.get(cv)||0)+1);
+  if(index < cv.summaryThrough){
+    // 修改曾总结的部分后，不再把过期的总结当作下一次总结的基础。
+    delete cv.summaryThrough; delete cv.contextStart; cv.summary = ''; cv.summaryTs = 0;
+  }
+  if(removed){
+    var before = userMsgCount(cv,index);
+    var lost = userMsgCount({history:removed});
+    function adjust(n){ return n > before ? Math.max(before, n-lost) : n; }
+    cv.chars.forEach(function(c){ c.lastMemAt = adjust(c.lastMemAt || 0); });
+    cv.worldMemAt = adjust(cv.worldMemAt || 0);
+    cv.calAt = Math.min(cv.calAt || 0, cv.history.length);
+  }
+}
+/* 模型偶尔超出字数上限。保留开头的核心信息和末尾新增事实，避免总是截掉新记忆。 */
+function fitMemory(text, c){
+  var limit = roleCap(c);
+  if(text.length <= limit) return text;
+  var head = Math.floor(limit * .55);
+  return text.slice(0,head)+'\n…\n'+text.slice(-(limit-head-3));
+}
 function updateMemory(c, cv){
   if(isTransChar(c)) return;   // 「转场」不提炼记忆
   if(!cv.autoMemory) return;
   if(missingKey(cv)) return;
-  var uc = 0;
-  for(var i=0;i<cv.history.length;i++){ if(cv.history[i].speakerId === 'user') uc++; }
-  if(uc - (c.lastMemAt||0) < 8) return;   // 节流：约每 8 条用户发言提炼一次
+  var uc = userMsgCount(cv);
+  if(!uc || (c.lastMemAt > 0 && uc - c.lastMemAt < 8)) return;
+  var job = memoryJobs.get(c);
+  if(job){ job.again = true; return; }
+  var previous = c.memory, revision = historyRevision.get(cv), persona = c.persona;
+  var ctrl = new AbortController();
+  job = {again:false}; memoryJobs.set(c,job);
+  var timeout = setTimeout(function(){ ctrl.abort(); }, 45000);
   var sys = '你是「'+c.name+'」，你的人设：\n' + (c.persona||'（无）') +
     '\n\n你当前的记忆：\n' + (c.memory || '（暂无）') +
     '\n\n你的关键词：\n' + (c.keywords && c.keywords.length ? c.keywords.map(function(k){ return '· '+k.key+'：'+(k.detail||'（无详情）'); }).join('\n') : '（无）');
@@ -4975,14 +5277,20 @@ function updateMemory(c, cv){
   var uh = { 'Content-Type':'application/json' };
   var ugk = groupKey(cv);
   if(ugk && ugk.trim()) uh['Authorization'] = 'Bearer '+ugk;
-  fetch(apiUrl(cv), {
-    method:'POST',
+  return fetch(apiUrl(cv), {
+    method:'POST', signal:ctrl.signal,
     headers: uh,
     body: JSON.stringify(ub)
-  }).then(function(r){ return r.json(); }).then(function(j){
+  }).then(function(r){
+    if(r.ok === false) throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(j){
+    if(!cv.autoMemory || !cv.chars.includes(c) || revision !== historyRevision.get(cv) || previous !== c.memory || persona !== c.persona) return;
     addUsage(cv, j);
     var content = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
     if(typeof content === 'string' && content.trim()){
+      if(!content.split(/【(?:关键词|世界观)更新】/)[0].trim()) throw new Error('缺少记忆正文');
+      if(!Array.isArray(c.keywords)) c.keywords = [];
       var wi = content.indexOf('【世界观更新】');   // 世界观随剧情演化：先剥掉世界观段，再解析记忆/关键词
       if(wi >= 0){
         var wt = content.slice(wi + 7).trim();
@@ -4992,7 +5300,7 @@ function updateMemory(c, cv){
       var m2 = content.indexOf('【关键词更新】');   // 关键词详情随剧情更新：解析标记块写回 c.keywords
       if(m2 >= 0){
         var mem = content.slice(0, m2).trim();
-        if(mem) c.memory = mem.slice(0, roleCap(c));
+        if(mem) c.memory = fitMemory(mem,c);
         content.slice(m2 + 7).split('\n').forEach(function(ln){
           ln = ln.trim();
           if(!ln || ln.charAt(0) === '【') return;            // 别的标记块残行，跳过
@@ -5013,20 +5321,33 @@ function updateMemory(c, cv){
           c.keywords.push({ id:seq++, key:kk.slice(0,40), detail:dd.slice(0,300) });
         });
       } else {
-        c.memory = content.trim().slice(0, roleCap(c));
+        c.memory = fitMemory(content.trim(),c);
       }
       c.lastMemAt = uc;
-      save();
-    }
-  }).catch(function(){}); // 记忆提炼失败不影响聊天
+      // 仅刷新同一角色未修改的记忆字段；用户正在手工校对时不抢写。
+      if(current() === cv){
+        var field = cv.mode === 'dm' ? $('dmMemory') : $('emMemory');
+        if((cv.mode === 'dm' || editCharId === c.id) && field.value === field.defaultValue){
+          field.value = field.defaultValue = c.memory;
+        }
+      }
+      save(['convs']);
+      if(current() === cv) updateSummaryBtn();
+    } else throw new Error('空记忆');
+  }).catch(function(){
+    if(current() === cv && cv.autoMemory) showToast(c.name+' 的记忆未更新，下次回复时重试');
+  }).finally(function(){
+    clearTimeout(timeout); memoryJobs.delete(c);
+    if(job.again && cv.chars.includes(c)) updateMemory(c,cv);
+  });
 }
 
 /* 剧情时间线（世界观记忆）自动续写：给作者维护一条旁观者视角的时间线。
    这条线角色看不到（buildMessages 不会注入 worldMem），只给作者/玩家看。
-   与成员记忆共用 cv.autoMemory 开关和节流节奏（约每 8 条用户发言续写一次）。 */
-function userMsgCount(cv){
-  var n = 0, i;
-  for(i=0;i<cv.history.length;i++){ if(cv.history[i].speakerId === 'user') n++; }
+   与成员记忆共用 cv.autoMemory 开关（约每 8 条用户发言续写一次）。 */
+function userMsgCount(cv,end){
+  var n = 0, i, len = end == null ? cv.history.length : end;
+  for(i=0;i<len;i++){ if(cv.history[i].speakerId === 'user') n++; }
   return n;
 }
 function updateStoryline(cv){
@@ -5042,7 +5363,7 @@ function updateStoryline(cv){
   var tail = cur.length > 1400 ? '……'+cur.slice(-1400) : (cur || '（还没有时间线）');
   var msgs = [{ role:'system', content:'你是梦语的「剧情时间线整理者」，负责为作者的会话维护一条只给作者看的剧情时间线。你不是故事里的角色，不要用任何角色视角说话。' }];
   msgs.push({ role:'user', content:'会话：「'+(cv.name||'')+'」（'+(cv.mode==='story'?'故事':cv.mode==='dm'?'私聊':'群聊')+'）\n当前世界观：'+(cv.world||'（无）')+'\n出场角色：'+names.join('、')+'\n\n已有时间线（末尾部分，只作避免重复的参考）：\n'+tail });
-  cv.history.filter(function(m){ return m.status !== 'streaming'; }).slice(-24).forEach(function(m){
+  cv.history.slice(-25).filter(function(m){ return m.status !== 'streaming'; }).slice(-24).forEach(function(m){
     if(m.speakerId === 'user') msgs.push({ role:'user', content:'我：'+tr(m.text, 500) });
     else msgs.push({ role:'assistant', content:(m.speaker||'？')+'：'+tr(m.text, 500) });
   });
@@ -5072,16 +5393,12 @@ var sendLabel = $('btnSend').innerHTML;
 function setGenerating(b){
   generating = b;
   var btn = $('btnSend');
-  btn.innerHTML = b ? '⏹ 停止' : sendLabel;
+  btn.innerHTML = b ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>停止</span>' : sendLabel;
+  btn.setAttribute('aria-label', b ? '停止' : '发送');
   btn.classList.toggle('stop', b);
 }
 
 /* ---------- 输入 ---------- */
-function autoGrow(){
-  var t = $('input');
-  t.style.height = 'auto';
-  t.style.height = Math.min(t.scrollHeight, 120) + 'px';
-}
 $('btnSend').addEventListener('click', function(){
   if(generating){ stopAll(); return; }
   send();
@@ -5089,11 +5406,12 @@ $('btnSend').addEventListener('click', function(){
 $('input').addEventListener('keydown', function(e){
   if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); send(); }
 });
-$('input').addEventListener('input', autoGrow);
+
 
 /* ---------- 群设置 ---------- */
 /* 设置共用切换逻辑，选中页始终从头显示。 */
 function switchSettingsTab(tabs, tab){
+  closePopup();
   var modal = tabs.parentNode;
   tabs.querySelectorAll('button').forEach(function(button){
     var active = button.dataset.tab === tab;
@@ -5104,7 +5422,7 @@ function switchSettingsTab(tabs, tab){
   modal.querySelectorAll('.gs-pane').forEach(function(pane){
     pane.classList.toggle('hidden', pane.dataset.pane !== tab);
   });
-  modal.querySelector('.modal-body').scrollTop = 0;
+  modal.querySelector('.modal-body,.settings-scroll').scrollTop = 0;
 }
 function setGsMainTab(tab){ switchSettingsTab($('gsTabs'), tab); }
 function setStTab(tab){ switchSettingsTab($('stTabs'), tab); }
@@ -5112,17 +5430,19 @@ function setStTab(tab){ switchSettingsTab($('stTabs'), tab); }
 function setupModelPicker(modal, base, key, model, global){
   var box = document.createElement('div');
   box.className = 'model-picker';
-  box.innerHTML = '<button type="button" class="discover">自动识别可用模型</button>' +
-    '<select aria-label="选择可用模型" hidden></select><small role="status"></small>';
+  box.innerHTML = '<div class="model-line"><button type="button" class="discover">识别模型</button></div>' +
+    '<small role="status"></small><div class="model-results" hidden></div>';
   model.after(box);
+  box.firstChild.prepend(model);
   var trigger = box.querySelector('button');
-  var select = box.querySelector('select');
+  var select = box.querySelector('.model-results');
   var status = box.querySelector('small');
   var pending;
+  function inheriting(){ return !global && !model.value.trim(); }
   function report(text){
     status.textContent = text;
     // 只在按钮仍在表单可视区内时显示下方结果，避免异步响应把已滚走的用户拉回来。
-    var body = modal.querySelector('.modal-body').getBoundingClientRect();
+    var body = modal.querySelector('.modal-body,.settings-scroll').getBoundingClientRect();
     var area = box.getBoundingClientRect();
     if(area.top >= body.top && area.top < body.bottom && area.bottom > body.bottom){
       box.scrollIntoView({block:'nearest'});
@@ -5131,21 +5451,28 @@ function setupModelPicker(modal, base, key, model, global){
   function reset(){
     if(pending) pending.abort();
     pending = null;
-    trigger.disabled = false;
+    trigger.disabled = inheriting();
+    trigger.title = trigger.disabled ? '模型名称留空时使用全局模型' : '';
     status.textContent = '';
     select.hidden = true;
     select.replaceChildren();
   }
   base.addEventListener('input', reset);
   key.addEventListener('input', reset);
-  model.addEventListener('input', function(){ select.value = model.value.trim(); });
-  select.addEventListener('change', function(){
-    if(!select.value) return;
-    model.value = select.value;
+  model.addEventListener('input', function(){
+    if(inheriting()){ reset(); return; }
+    trigger.disabled = !!pending; trigger.title = '';
+    select.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',b.textContent === model.value.trim()); });
+  });
+  select.addEventListener('click', function(e){
+    var item = e.target.closest('button');
+    if(!item) return;
+    model.value = item.textContent;
     model.dispatchEvent(new Event('input', {bubbles:true}));
   });
   trigger.addEventListener('click', async function(){
     reset();
+    if(inheriting()) return;
     var inherit = !global && !key.value.trim();
     var token = inherit ? settings.apiKey : key.value.trim();
     var address = inherit ? settings.apiBase : base.value.trim() || (global ? DEFAULT_BASE : settings.apiBase);
@@ -5182,9 +5509,13 @@ function setupModelPicker(modal, base, key, model, global){
         if(typeof id === 'string' && id.trim()) ids.add(id.trim());
       });
       if(!ids.size){ report('未找到可用模型，可手动填写。'); return; }
-      select.add(new Option('选择模型（' + ids.size + '）',''));
-      ids.forEach(function(id){ select.add(new Option(id,id)); });
-      if(ids.has(model.value.trim())) select.value = model.value.trim();
+      var options = document.createDocumentFragment();
+      ids.forEach(function(id){
+        var b = document.createElement('button'); b.type = 'button';
+        b.textContent = b.title = id; b.classList.toggle('on',id === model.value.trim());
+        options.appendChild(b);
+      });
+      select.replaceChildren(options);
       select.hidden = false;
       report(source + '已识别 ' + ids.size + ' 个模型，选择后点保存。');
     }catch(e){
@@ -5198,10 +5529,42 @@ function setupModelPicker(modal, base, key, model, global){
   modal.addEventListener('reset-picker', reset);
 }
 function resetSettingsPanel(modal){
+  if(modal === $('settingsView')) document.documentElement.dataset.motion = settings.motion;
+  closePopup();
   modal.dispatchEvent(new Event('reset-picker'));
   modal.querySelectorAll('.help-toggle[aria-expanded="true"]').forEach(function(button){ button.click(); });
 }
 /* 说明与输入项绑定，切换时保留动态提示节点及其事件。 */
+var popup = null;
+function closePopup(){
+  if(!popup) return;
+  var p = popup; popup = null;
+  p.node.hidden = true;
+  if(p.anchor){ p.anchor.setAttribute('aria-expanded','false'); p.anchor.parentElement.after(p.node); }
+  else p.node.remove();
+}
+function showPopup(node, rect, anchor){
+  closePopup();
+  popup = {node:node,anchor:anchor};
+  document.body.appendChild(node);
+  node.hidden = false;
+  if(anchor) anchor.setAttribute('aria-expanded','true');
+  var keyboard = parseInt(document.documentElement.style.getPropertyValue('--keyboard'),10) || 0;
+  var bottom = Math.min(window.innerHeight-keyboard,window.visualViewport ? window.visualViewport.height : window.innerHeight) - 12;
+  var x = Math.max(12, Math.min(rect.left, window.innerWidth-node.offsetWidth-12));
+  var below = bottom-rect.bottom-6, above = rect.top-18;
+  var up = below < node.offsetHeight && above > below;
+  node.style.maxHeight = Math.max(60,Math.min(360,up ? above : below))+'px';
+  node.style.left = x+'px';
+  node.style.top = Math.max(12,up ? rect.top-node.offsetHeight-6 : rect.bottom+6)+'px';
+  node.style.transformOrigin = up ? 'bottom left' : 'top left';
+}
+document.addEventListener('pointerdown',function(e){
+  if(popup && !popup.node.contains(e.target) && !(popup.anchor && popup.anchor.contains(e.target))) closePopup();
+},true);
+document.addEventListener('scroll',function(e){ if(popup && !popup.node.contains(e.target)) closePopup(); },true);
+window.addEventListener('resize',closePopup);
+document.addEventListener('keydown',function(e){ if(e.key === 'Escape') closePopup(); });
 function setupHelp(modal){
   var groups = new Map();
   modal.querySelectorAll('.gs-pane .hint-text:not(#gsTransferMsg)').forEach(function(hint){
@@ -5236,14 +5599,9 @@ function setupHelp(modal){
       list.append(item);
     });
     toggle.addEventListener('click', function(){
-      list.hidden = !list.hidden;
-      toggle.setAttribute('aria-expanded',String(!list.hidden));
-      if(!list.hidden){
-        var body = modal.querySelector('.modal-body');
-        var overflow = list.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 12;
-        var room = line.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
-        body.scrollTop += Math.max(0,Math.min(room,overflow));
-      }
+      if(!list.hidden){ closePopup(); return; }
+      list.style.maxHeight = '';
+      showPopup(list,toggle.getBoundingClientRect(),toggle);
     });
   });
 }
@@ -5263,16 +5621,15 @@ function setupSettings(){
   document.querySelectorAll('#gsTabs button,#stTabs button').forEach(function(button){
     button.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[button.dataset.tab]+'</svg>');
   });
-  $('settingsModal').querySelector('h3').insertAdjacentHTML('afterbegin', ICON_GEAR);
-  document.querySelectorAll('#settingsModal label,#groupSettingsModal label').forEach(function(label){
+  document.querySelectorAll('#settingsView label,#groupSettingsModal label').forEach(function(label){
     var field = label.nextElementSibling;
     if(field && field.matches('.key-row')) field = field.querySelector('input');
     if(field && field.matches('input,textarea') && field.id) label.htmlFor = field.id;
   });
   $('gsImportCardDm').dataset.helpLabel = 'true';
-  setupHelp($('settingsModal'));
+  setupHelp($('settingsView'));
   setupHelp($('groupSettingsModal'));
-  setupModelPicker($('settingsModal'), $('stBaseUrl'), $('stKey'), $('stModelText'), true);
+  setupModelPicker($('settingsView'), $('stBaseUrl'), $('stKey'), $('stModelText'), true);
   setupModelPicker($('groupSettingsModal'), $('gsApiBase'), $('gsApiKey'), $('gsModel'), false);
 }
 function updateMemberCount(cv){
@@ -5331,13 +5688,7 @@ function setGsAvatarTab(tab){
   var panes = $('gsAvTabs').parentNode.querySelectorAll('.tabpane');
   for(var j=0;j<panes.length;j++) panes[j].classList.toggle('hidden', panes[j].dataset.pane !== tab);
 }
-function selectGsEmoji(i){
-  gsAvatarDraft = { mode:'svg', value:ANIME_AVS[i] };
-  updateGsPreview();
-}
-
 function updateGsPreview(){
-  markAvatar($('gsEmojiGrid'), gsAvatarDraft);
   $('gsAvPreview').innerHTML = avatarHtml({ avatar:gsAvatarDraft, name:'' });
 }
 function buildAvatarGrid(grid, choose){
@@ -5426,7 +5777,7 @@ $('gsClearRec').addEventListener('click', function(){
   var cv = current();
   if(!cv || !cv.history.length){ addNote('本群还没有对话记录。'); return; }
   openConfirm('清空记录', '确定清空「'+cv.name+'」的全部对话记录吗？清空后不可恢复。', function(){
-    cv.history = [];
+    reviseHistory(cv,0,cv.history.splice(0));
     cv.lastActiveAt = Date.now();
     save(); renderConvList(); renderMsgs();
     updateGsClearInfo();
@@ -5496,7 +5847,7 @@ function importBackup(file){
       if(typeof conv.breakPrompt !== 'string') conv.breakPrompt = '';
       if(typeof conv.temperature !== 'number' || isNaN(conv.temperature) || conv.temperature < TEMP_MIN || conv.temperature > TEMP_MAX) conv.temperature = DEFAULT_TEMP;
       if(typeof conv.contTemp !== 'number' || isNaN(conv.contTemp) || conv.contTemp < TEMP_MIN || conv.contTemp > TEMP_MAX) conv.contTemp = DEFAULT_CONT_TEMP;
-      if(['off','medium','high','max'].indexOf(conv.thinkLevel) === -1) conv.thinkLevel = newChatThinkLevel();
+      if(Object.keys(THINK_LEVELS).indexOf(conv.thinkLevel) === -1) conv.thinkLevel = newChatThinkLevel();
       conv.ctxLen = normalizeCtxLen(conv.ctxLen);
       conv.autoSummary = normalizeAutoSummary(conv.autoSummary, conv);
       conv.calDate = parseDate(conv.calDate) ? conv.calDate : '';
@@ -5518,6 +5869,7 @@ function importBackup(file){
     stopAll();
     conv.id = seq++;
     conv.chars.forEach(assignId);
+    normalizeProgress(conv);
     conv.history.forEach(assignId);
     ensureTransChar(conv);
     conv.lastActiveAt = Date.now();
@@ -5540,13 +5892,21 @@ $('gsExport').addEventListener('click', function(){
 function getCard(id){ for(var i=0;i<cards.length;i++){ if(cards[i].id===id) return cards[i]; } return null; }
 function getWorld(id){ for(var i=0;i<worlds.length;i++){ if(worlds[i].id===id) return worlds[i]; } return null; }
 function showPanelView(v){
+  if(panelView === 'settings' && v !== 'settings'){
+    resetSettingsPanel($('settingsView'));
+    applyTheme(settings.theme);
+    $('stKey').value = '';
+  }
   panelView = v;
+  $('settingsView').classList.toggle('hidden',v!=='settings');
+  $('btnSettings').classList.toggle('on',v==='settings');
   $('convView').classList.toggle('hidden', v!=='conv');
   $('cardView').classList.toggle('hidden', v!=='cards');
   $('worldView').classList.toggle('hidden', v!=='worlds');
   $('tavernView').classList.toggle('hidden', v!=='tavern');
   $('docsView').classList.toggle('hidden', v!=='docs');
-  document.body.classList.toggle('reading',v==='docs' || v==='tavern');
+  document.body.classList.toggle('reading',v==='docs');
+  document.body.classList.toggle('collection',v==='settings' || v==='cards' || v==='worlds' || v==='tavern');
   toggleDocsNav(false);
   $('trashView').classList.toggle('hidden', v!=='trash');
   $('aboutView').classList.toggle('hidden', v!=='about');
@@ -5729,42 +6089,35 @@ function importLibPng(file, want){
   reader.readAsArrayBuffer(file);
 }
 
-function renderCardPanel(){
-  var g = $('cardGrid');
-  g.innerHTML = '';
-  if(!cards.length){ g.innerHTML = '<div class="lib-empty">还没有角色卡。<br>点上方「＋ 创建」或「⬆ 导入」添加第一张吧。</div>'; return; }
-  cards.forEach(function(c){
+function renderLibrary(kind,items){
+  var cardsMode = kind === 'card';
+  var grid = cardsMode ? $('cardGrid') : $('worldGrid');
+  var term = (cardsMode ? $('cardFilter') : $('worldFilter')).value.trim().toLowerCase();
+  var fragment = document.createDocumentFragment();
+  items.forEach(function(item){
+    var desc = (cardsMode ? item.persona : item.world) || '';
+    if(term && !(item.name+' '+desc).toLowerCase().includes(term)) return;
     var t = document.createElement('div');
-    t.className = 'lib-card';
-    t.dataset.id = c.id;
-    t.innerHTML =
-      '<div class="lib-thumb">'+avatarHtml(c)+'</div>' +
-      '<div class="lib-name">'+esc(c.name)+'</div>' +
-      '<div class="lib-actions">' +
-        '<button class="lib-act" data-act="export" title="导出">⬇</button>' +
-        '<button class="lib-act danger" data-act="del" title="删除">✕</button>' +
-      '</div>';
-    g.appendChild(t);
+    t.className = 'lib-card'; t.dataset.id = item.id;
+    t.innerHTML = '<div class="lib-thumb">'+avatarHtml(item)+'</div>' +
+      '<div class="lib-info"><div class="lib-name">'+esc(item.name)+'</div><p>'+esc(desc.slice(0,160) || (cardsMode?'未填写人设':'未填写世界观'))+'</p></div>' +
+      '<div class="lib-actions"><button class="lib-act" data-act="export" title="导出">'+lineIcon('M12 15V3m-5 5 5-5 5 5M3 14v6h18v-6')+'</button>' +
+      '<button class="lib-act danger" data-act="del" title="删除">'+ICON_TRASH+'</button></div>';
+    fragment.appendChild(t);
   });
+  (cardsMode ? $('cardTotal') : $('worldTotal')).textContent = (term ? fragment.childElementCount+' / ' : '') + items.length;
+  if(!fragment.childElementCount){
+    var empty = document.createElement('div'); empty.className = 'lib-empty';
+    empty.innerHTML = $(cardsMode ? 'btnCards' : 'btnWorlds').querySelector('svg').outerHTML;
+    empty.append(term ? '没有匹配的资料' : (cardsMode ? '还没有角色卡' : '还没有世界书')+'，可以创建或导入');
+    fragment.appendChild(empty);
+  }
+  grid.replaceChildren(fragment);
 }
-function renderWorldPanel(){
-  var g = $('worldGrid');
-  g.innerHTML = '';
-  if(!worlds.length){ g.innerHTML = '<div class="lib-empty">还没有世界书。<br>点上方「＋ 创建」或「⬆ 导入」添加第一本吧。</div>'; return; }
-  worlds.forEach(function(w){
-    var t = document.createElement('div');
-    t.className = 'lib-card';
-    t.dataset.id = w.id;
-    t.innerHTML =
-      '<div class="lib-thumb">'+avatarHtml(w)+'</div>' +
-      '<div class="lib-name">'+esc(w.name)+'</div>' +
-      '<div class="lib-actions">' +
-        '<button class="lib-act" data-act="export" title="导出">⬇</button>' +
-        '<button class="lib-act danger" data-act="del" title="删除">✕</button>' +
-      '</div>';
-    g.appendChild(t);
-  });
-}
+function renderCardPanel(){ renderLibrary('card',cards); }
+function renderWorldPanel(){ renderLibrary('world',worlds); }
+$('cardFilter').addEventListener('input',renderCardPanel);
+$('worldFilter').addEventListener('input',renderWorldPanel);
 /* ---------- 酒馆：结识新角色（AI 一键生成角色卡 + 世界书，直接存入库） ---------- */
 var meetBusy = false, lastMeet = null;
 var TAVERN_BTN_IDS = ['btnMeetCard','btnMeetWorld','btnDeriveWorld','btnDeriveCard'];
@@ -7172,9 +7525,6 @@ $('worldPickList').addEventListener('click', function(e){
   $('gsWorld').value = w.world || '';
   gsKwDraft = kwDraftFrom(w.keywords);
   renderKwBox($('gsKeywords'), gsKwDraft);
-  gsAvatarDraft = { mode:w.avatar.mode, value:w.avatar.value };
-  setGsAvatarTab((gsAvatarDraft.mode === 'upload' || gsAvatarDraft.mode === 'url') ? 'upload' : 'emoji');
-  updateGsPreview();
   closeWorldPick();
   addNote('已填入世界书「'+w.name+'」，点「保存」生效。');
 });
@@ -7198,27 +7548,37 @@ function syncTempInputs(src){
   $('gsTemp').value = v; $('gsTempVal').textContent = v.toFixed(1);
   $('dmTemp').value = v; $('dmTempVal').textContent = v.toFixed(1);
 }
-function renderThinkLevel(){
-  var box = $('gsThinkLevel');
-  Array.prototype.forEach.call(box.querySelectorAll('button'), function(b){
-    if(b.dataset.lv === gsThinkDraft) b.classList.add('on'); else b.classList.remove('on');
+function selectOption(box,value){
+  box.querySelectorAll('button').forEach(function(b){
+    var selected = (b.dataset.lv || b.dataset.motion) === value;
+    b.classList.toggle('on',selected); b.setAttribute('aria-pressed',String(selected));
   });
-  $('gsThinkHint').textContent = (gsThinkDraft === 'off')
-    ? '当前：关闭思考。本聊天回复更快，且「对话温度」正常生效；点上面任一档位即可开启。'
-    : '当前：「' + THINK_LEVELS[gsThinkDraft] + '」。本聊天已开启深度思考，回复前会先思考；思考模式下「对话温度」不起作用。';
 }
+function renderThinkLevel(){
+  selectOption($('gsThinkLevel'),gsThinkDraft);
+  $('gsThinkHint').textContent = '当前：'+THINK_LEVELS[gsThinkDraft]+'。';
+}
+[$('gsThinkLevel'),$('stThinkLevel')].forEach(function(box){
+  Object.keys(THINK_LEVELS).forEach(function(level){
+    var button = document.createElement('button');
+    button.dataset.lv = level; button.textContent = THINK_LEVELS[level];
+    button.onclick = function(){
+      if(box === $('gsThinkLevel')){ gsThinkDraft = level; renderThinkLevel(); }
+      else selectOption(box,level);
+    };
+    box.appendChild(button);
+  });
+});
+$('stMotion').addEventListener('click',function(e){
+  var button = e.target.closest('button');
+  if(button){ selectOption(this,button.dataset.motion); document.documentElement.dataset.motion = button.dataset.motion; }
+});
 $('gsTemp').addEventListener('input', function(){ syncTempInputs(this); });
 $('dmTemp').addEventListener('input', function(){ syncTempInputs(this); });
 $('contTemp').addEventListener('input', function(){
   $('contTempVal').textContent = Number(this.value).toFixed(1);
   settings.contTemp = Number(this.value);
   save();
-});
-$('gsThinkLevel').addEventListener('click', function(e){
-  var b = e.target.closest('button[data-lv]');
-  if(!b) return;
-  gsThinkDraft = (gsThinkDraft === b.dataset.lv) ? 'off' : b.dataset.lv;   // 再点一次已选中的档位＝关闭思考
-  renderThinkLevel();
 });
 function openGroupSettings(tab){
   var cv = current();
@@ -7235,7 +7595,7 @@ function openGroupSettings(tab){
   $('gsIcon').classList.toggle('story', cv.mode === 'story' && !cv.avatar);
   $('gsName').value = cv.name;
   $('gsWorld').value = cv.world || '';
-  $('gsWorldMem').value = cv.worldMem || '';
+  $('gsWorldMem').value = $('gsWorldMem').defaultValue = cv.worldMem || '';
   gsKwDraft = kwDraftFrom(cv.worldKeywords);
   renderKwBox($('gsKeywords'), gsKwDraft);
   $('gsPlayer').value = cv.player || '';
@@ -7246,13 +7606,14 @@ function openGroupSettings(tab){
   $('gsApiBase').value = cv.apiBase || '';
   $('gsModel').value = cv.model || '';
   $('gsModel').dataset.changed = '';
+  $('groupSettingsModal').dispatchEvent(new Event('reset-picker'));
   $('gsCtxLen').value = normalizeCtxLen(cv.ctxLen) ? String(normalizeCtxLen(cv.ctxLen)) : '';
   $('gsAutoMem').checked = !!cv.autoMemory;
   setTempInputs(cv);
   gsThinkDraft = thinkLevelOf(cv);
   renderThinkLevel();
-  gsAvatarDraft = (cv.avatar && cv.avatar.mode) ? { mode:cv.avatar.mode, value:cv.avatar.value||'' } : convDefaultAv(cv);
-  setGsAvatarTab((gsAvatarDraft.mode === 'upload' || gsAvatarDraft.mode === 'url') ? 'upload' : 'emoji');
+  gsAvatarDraft = uploadedCover(cv.avatar) ? Object.assign({},cv.avatar) : convDefaultAv(cv);
+  setGsAvatarTab(uploadedCover(gsAvatarDraft) ? 'upload' : 'default');
   $('gsAvFile').value = '';
   if(isDm){
     // 填充「智能体」页签：名字 / 头像 / 人设 / 关键词 / 记忆
@@ -7260,7 +7621,7 @@ function openGroupSettings(tab){
     $('dmName').value = ai ? (ai.name || '') : '';
     $('dmPersona').value = ai ? (ai.persona || '') : '';
     $('dmFirstMes').value = ai ? (ai.firstMes || '') : '';
-    $('dmMemory').value = ai ? (ai.memory || '') : '';
+    $('dmMemory').value = $('dmMemory').defaultValue = ai ? (ai.memory || '') : '';
     dmKwDraft = kwDraftFrom(ai ? ai.keywords : []);
     renderKwBox($('dmKeywords'), dmKwDraft);
     dmAvatarDraft = (ai && ai.avatar && ai.avatar.mode) ? { mode:ai.avatar.mode, value:ai.avatar.value||'' } : defaultAvatar();
@@ -7294,7 +7655,7 @@ function saveGroupSettings(){
       ai.name = dmNm.slice(0,12);
       ai.persona = $('dmPersona').value.trim();
       ai.firstMes = $('dmFirstMes').value.trim();
-      ai.memory = $('dmMemory').value.trim();
+      if($('dmMemory').value !== $('dmMemory').defaultValue) ai.memory = $('dmMemory').value.trim();
       ai.keywords = kwDraftCommit(dmKwDraft);
       if((dmAvatarDraft.mode === 'url' || dmAvatarDraft.mode === 'upload') && !dmAvatarDraft.value) dmAvatarDraft = defaultAvatar();
       ai.avatar = { mode:dmAvatarDraft.mode, value:dmAvatarDraft.value };
@@ -7309,7 +7670,7 @@ function saveGroupSettings(){
   var nm = $('gsName').value.trim();
   if(nm) cv.name = nm.slice(0,20);
   cv.world = $('gsWorld').value.trim();
-  cv.worldMem = $('gsWorldMem').value.trim();
+  if($('gsWorldMem').value !== $('gsWorldMem').defaultValue) cv.worldMem = $('gsWorldMem').value.trim();
   cv.worldKeywords = kwDraftCommit(gsKwDraft);
   cv.player = $('gsPlayer').value.trim();
   cv.breakPrompt = $('gsBreakPrompt').value.trim();
@@ -7319,8 +7680,7 @@ function saveGroupSettings(){
   if(cv.apiKey || !cv.model) delete cv.useGlobalKeyModel;
   else if($('gsModel').dataset.changed) cv.useGlobalKeyModel = true;
   cv.ctxLen = normalizeCtxLen($('gsCtxLen').value);
-  if((gsAvatarDraft.mode === 'url' || gsAvatarDraft.mode === 'upload') && !gsAvatarDraft.value) gsAvatarDraft = defaultAvatar();
-  cv.avatar = { mode:gsAvatarDraft.mode, value:gsAvatarDraft.value };
+  cv.avatar = uploadedCover(gsAvatarDraft) ? gsAvatarDraft : null;
   save(); renderConvList(); renderChatHeader(); renderMsgs(); renderChips();
   closeGroupSettings();
   addNote(settingsLabel(cv)+'已保存。');
@@ -7380,7 +7740,7 @@ $('gsAvTabs').addEventListener('click', function(e){
   var b = e.target.closest('button[data-tab]');
   if(!b) return;
   setGsAvatarTab(b.dataset.tab);
-  if(b.dataset.tab === 'upload' && gsAvatarDraft.mode !== 'upload' && !gsAvatarDraft.value) gsAvatarDraft = { mode:'upload', value:'' };
+  if(b.dataset.tab === 'default'){ gsAvatarDraft = convDefaultAv(current()); $('gsAvFile').value = ''; }
   updateGsPreview();
 });
 $('gsAvFile').addEventListener('change', function(){
@@ -7668,7 +8028,7 @@ function openEdit(c){
   editCharId = c.id;
   $('emName').value = c.name || '';
   $('emPersona').value = c.persona || '';
-  $('emMemory').value = c.memory || '';
+  $('emMemory').value = $('emMemory').defaultValue = c.memory || '';
   editKwDraft = kwDraftFrom(c.keywords);
   renderKwBox($('emKeywords'), editKwDraft);
   $('emPresent').checked = !!c.present;
@@ -7714,7 +8074,7 @@ $('emSave').addEventListener('click', function(){
   }
   c.name = name;
   c.persona = $('emPersona').value.trim();
-  c.memory = $('emMemory').value.trim();
+  if($('emMemory').value !== $('emMemory').defaultValue) c.memory = $('emMemory').value.trim();
   c.keywords = kwDraftCommit(editKwDraft);
   c.present = $('emPresent').checked;
   c.role = role;
@@ -7788,22 +8148,32 @@ function syncThemeBtns(theme){
   var btns = document.querySelectorAll('#stThemeOpts button');
   for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on', btns[i].dataset.theme === theme);
 }
+var settingsOrigin = 'conv', settingsFromChat = false;
 function openSettings(){
+  if(panelView === 'settings') return;
+  settingsOrigin = panelView;
+  settingsFromChat = document.body.classList.contains('chat-open');
+  enterMobilePanel();
+  showPanelView('settings');
   $('stBaseUrl').value = settings.apiBase;
   $('stKey').type = 'password';
   $('stToggle').textContent = '显示';
   $('stKey').value = settings.apiKey;
   $('stModelText').value = settings.model;
   $('stCtxLen').value = normalizeCtxLen(settings.ctxLen) ? String(normalizeCtxLen(settings.ctxLen)) : '';
-  $('stThinking').checked = !!settings.thinking;
+  selectOption($('stThinkLevel'),newChatThinkLevel());
+  selectOption($('stMotion'),settings.motion);
   $('stHideChipAv').checked = !!settings.hideChipAvatar;
   $('stKeepTop').checked = settings.keepReplyTop !== false;
   applyTheme(settings.theme);
   setStTab('model');
   syncThemeBtns(settings.theme);
-  $('settingsModal').classList.remove('hidden');
 }
-function closeSettings(){ resetSettingsPanel($('settingsModal')); $('settingsModal').classList.add('hidden'); applyTheme(settings.theme); }
+function closeSettings(){
+  showPanelView(settingsOrigin);
+  if(settingsFromChat && window.innerWidth <= 780) document.body.classList.add('chat-open');
+}
+$('stBack').addEventListener('click',closeSettings);
 $('btnSettings').addEventListener('click', openSettings);
 $('stTabs').addEventListener('click', function(e){
   var b = e.target.closest('button[data-tab]');
@@ -7818,11 +8188,12 @@ $('stThemeOpts').addEventListener('click', function(e){
 $('stCancel').addEventListener('click', closeSettings);
 $('stSave').addEventListener('click', function(){
   var model = $('stModelText').value.trim();
-  if(!model){ alert('请填写模型名称'); return; }
+  if(!model){ setStTab('model'); $('stModelText').focus(); showToast('请填写模型名称'); return; }
   settings.apiKey = $('stKey').value.trim();
   settings.apiBase = $('stBaseUrl').value.trim() || DEFAULT_BASE;
   settings.model = model;
-  settings.thinking = $('stThinking').checked;
+  settings.thinkLevel = $('stThinkLevel').querySelector('.on').dataset.lv;
+  settings.motion = $('stMotion').querySelector('.on').dataset.motion;
   settings.hideChipAvatar = $('stHideChipAv').checked;
   settings.keepReplyTop = $('stKeepTop').checked;
   settings.ctxLen = normalizeCtxLen($('stCtxLen').value);
@@ -7831,7 +8202,6 @@ $('stSave').addEventListener('click', function(){
   settings.theme = (th === 'dark' || th === 'scroll') ? th : 'default';
   save(['set']); renderChatHeader(); renderChips();
   closeSettings();
-  if(panelView === 'tavern') renderTavern();
   showToast('全局设置已保存');
 });
 $('stToggle').addEventListener('click', function(){
@@ -7874,6 +8244,13 @@ function fmtMoney(cost){
    为了让「上下文档位 / 自动总结百分比 / 费用」这些数字更准，这里用接口回报的真实
    prompt_tokens 反推「1 字 ≈ 多少 token」，并对每个会话做指数平滑校准（cv.tokRatio）。
    没校准过的会话 ratio=1，与旧行为完全一致。 */
+function contextStart(cv){
+  return Number.isSafeInteger(cv.contextStart) && cv.contextStart > 0 && cv.contextStart < cv.history.length ? cv.contextStart : 0;
+}
+function recentMessages(cv, limit){
+  return cv.history.slice(Math.max(contextStart(cv), cv.history.length-limit-1))
+    .filter(function(m){ return m.status !== 'streaming'; }).slice(-limit);
+}
 function contextChars(cv){
   if(!cv) return 0;
   var chars = 0;
@@ -7883,10 +8260,11 @@ function contextChars(cv){
     if(c.persona) chars += c.persona.length;
     if(c.memory) chars += c.memory.length;
   });
-  (cv.history||[]).forEach(function(m){
+  for(var i=contextStart(cv); i<cv.history.length; i++){
+    var m = cv.history[i];
     if(m.text) chars += m.text.length;
     if(m.speaker) chars += m.speaker.length;
-  });
+  }
   return Math.max(1, chars);
 }
 function tokRatioOf(cv){
@@ -7908,9 +8286,9 @@ function updateSummaryBtn(){
   var b = $('btnSummary');
   if(!b) return;
   var cv = current();
-  var usage = cv ? '【上下文·' + fmtTokens(estimateContextTokens(cv)) + '】' : '';
+  var usage = cv ? ctxPctOf(cv) + '%' : '';
   b.innerHTML = ICON_SUMMARY + '<span>' + usage + '</span>';
-  b.setAttribute('aria-label', '总结' + usage);
+  b.setAttribute('aria-label', '上下文占用 ' + usage + '，查看总结');
 }
 function openSummary(){
   var cv = current();
@@ -7951,7 +8329,11 @@ function summarizeContext(cv){
   (cv.chars||[]).forEach(function(ch){ if(ch.persona) parts.push('【'+ch.name+'】'+ch.persona); });
   if(cv.summary) parts.push('【此前的总结】'+cv.summary);
   var lines = [];
-  (cv.history||[]).forEach(function(m){
+  var through = cv.history.length, revision = historyRevision.get(cv);
+  var from = cv.summary && Number.isSafeInteger(cv.summaryThrough) && cv.summaryThrough <= through
+    ? Math.max(0,cv.summaryThrough) : contextStart(cv);
+  if(from === through) return Promise.reject(new Error('没有新的对话需要总结。'));
+  cv.history.slice(from).forEach(function(m){
     if(m.status === 'streaming') return;
     lines.push((m.speakerId === 'user' ? '我' : (m.speaker || '？')) + '：' + m.text);
   });
@@ -7973,24 +8355,21 @@ function summarizeContext(cv){
     addUsage(cv, j);
     var content = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
     if(typeof content !== 'string' || !content.trim()) throw new Error('模型没有返回总结内容');
+    if(revision !== historyRevision.get(cv) || cv.history.length !== through) throw new Error('对话已变化，请重新总结。');
     return content.trim();
   });
 }
-/* 把总结写入「总结内容」，并压缩历史（保留最近 8 条较新的消息） */
+/* 作者总结不会注入角色提示词。仅移动上下文起点，全文仍可搜索、导出和回看。 */
 function applySummary(cv, content){
   cv.summary = content;
   cv.summaryTs = Date.now();
-  var KEEP = 8;
-  var removed = Math.max(0, cv.history.length - KEEP);
-  cv.history = cv.history.slice(-KEEP);
-  cv.lastActiveAt = Date.now();
-  save(); renderConvList(); renderMsgs(); renderChips(); updateSummaryBtn();
-  if(!$('summaryModal').classList.contains('hidden')){
-    $('sumContent').value = cv.summary;
-    $('sumHint').textContent = '已生成总结，并移除了 '+removed+' 条较早的消息（保留最近 8 条）。';
-  }
-  addNote('已总结压缩上下文：移除 '+removed+' 条较早消息，总结已写入「总结内容」。');
-  return removed;
+  cv.summaryThrough = cv.history.length;
+  cv.contextStart = Math.max(0, cv.history.length - 8);
+  save(['convs']);
+  if(cv !== current()) return;
+  updateSummaryBtn(); updateSumCtxPct();
+  $('sumContent').value = cv.summary;
+  showToast('上下文已压缩，完整聊天记录已保留。');
 }
 /* 总结时可选：把每个成员的记忆也压缩一遍（只压缩角色自己的记忆，不掺入作者向的总结）；
    保留重要剧情/关系等关键事实，只精简措辞，不删关键信息、不擅自定义。 */
@@ -8004,6 +8383,8 @@ function compressMemories(cv){
   var chain = Promise.resolve();
   jobs.forEach(function(j){
     chain = chain.then(function(){
+      if(memoryJobs.has(j.c)) return;
+      var original = j.c.memory;
       var sys = '你是「'+j.c.name+'」，你的人设：\n'+(j.c.persona||'（无）')+'\n\n你当前的记忆：\n'+(j.c.memory||'');
       var msgs = [{ role:'system', content: sys +
         '\n\n请把上面这段「你的记忆」压缩精炼成一份更简短但仍完整的记忆。要求：\n' +
@@ -8025,6 +8406,7 @@ function compressMemories(cv){
         addUsage(cv, j2);
         var content = j2.choices && j2.choices[0] && j2.choices[0].message && j2.choices[0].message.content;
         if(typeof content === 'string' && content.trim()){
+          if(memoryJobs.has(j.c) || j.c.memory !== original) return;
           j.c.memory = content.trim().slice(0, roleCap(j.c));
           done++;
         }
@@ -8044,14 +8426,14 @@ function doManualSummary(){
   btn.textContent = '总结中…';
   $('sumHint').textContent = '正在调用 AI 生成总结，请稍候…';
   summarizeContext(cv).then(function(content){
-    var removed = applySummary(cv, content);
+    applySummary(cv, content);
     if(cv.compressMem){
       $('sumHint').textContent = '已生成总结，正在压缩角色记忆…';
       return compressMemories(cv).then(function(n){
-        $('sumHint').textContent = '已生成总结（'+cv.summary.length+' 字），并压缩了 '+n+' 段角色记忆；移除了 '+removed+' 条较早的消息。';
+        $('sumHint').textContent = '已生成总结（'+cv.summary.length+' 字），并压缩了 '+n+' 段角色记忆。完整记录已保留。';
       });
     }
-    $('sumHint').textContent = '已生成总结（'+cv.summary.length+' 字），移除了 '+removed+' 条较早的消息，保留最近 8 条。';
+    $('sumHint').textContent = '已生成总结（'+cv.summary.length+' 字），完整记录已保留，仅最近 8 条进入后续上下文。';
   }).catch(function(err){
     $('sumHint').textContent = '总结失败：' + err.message;
   }).finally(function(){
@@ -8097,8 +8479,7 @@ document.querySelectorAll('.modal-overlay').forEach(function(ov){
       if(ov.id === 'confirmModal') resetConfirm();
       else if(ov.id === 'dmCardModal') dmCardReset();
       else ov.classList.add('hidden');
-      if(ov.id === 'settingsModal' || ov.id === 'groupSettingsModal') resetSettingsPanel(ov);
-      if(ov.id === 'settingsModal') applyTheme(settings.theme);   // 未保存的风格预览，点遮罩退出时还原已保存主题
+      if(ov.id === 'groupSettingsModal') resetSettingsPanel(ov);
     }
   });
 });
@@ -8122,11 +8503,11 @@ function closeOverlayById(ov){
   if(!ov) return;
   if(id === 'confirmModal'){ resetConfirm(); return; }
   if(id === 'dmCardModal'){ dmCardReset(); return; }
-  if(id === 'settingsModal' || id === 'groupSettingsModal') resetSettingsPanel(ov);
-  if(id === 'settingsModal') applyTheme(settings.theme);   // 未保存的风格预览：返回时也还原已保存主题
+  if(id === 'groupSettingsModal') resetSettingsPanel(ov);
   ov.classList.add('hidden');
 }
 function nativeBack(){
+  if(popup){ closePopup(); return; }
   // 图片查看是全屏浮层（不是 .modal-overlay），要单独先关掉，否则返回键会直接退出聊天
   var iv = $('imgView');
   if(iv && !iv.classList.contains('hidden')){ closeImgView(); return; }
@@ -8135,12 +8516,13 @@ function nativeBack(){
   var top = null;
   for(var i=0;i<ovs.length;i++){ if(!ovs[i].classList.contains('hidden')) top = ovs[i]; }   // 有弹层：关最上面那个
   if(top){ closeOverlayById(top); return; }
+  if(panelView === 'settings'){ closeSettings(); return; }
   if(relState.open){ closeRel(); return; }
   var fm = $('fabMenu');
   if(fm && !fm.classList.contains('hidden')){ closeFabMenu(); return; }
   var nm = $('newConvMenu');
   if(nm && !nm.classList.contains('hidden')){ nm.classList.add('hidden'); return; }
-  if(document.body.classList.contains('chat-open')){ document.body.classList.remove('chat-open'); return; }   // 聊天内 → 返回主页列表
+  if(document.body.classList.contains('chat-open')){ leaveChat(); return; }   // 聊天内 → 返回主页列表
   if(panelView === 'docs' && $('docsView').classList.contains('menu-open')){ toggleDocsNav(false); return; }
   if(panelView === 'log'){ showPanelView('about'); return; }
   if(panelView !== 'conv'){ showPanelView('conv'); return; }   // 主页子页 → 退回会话列表
@@ -8437,7 +8819,7 @@ function relNodeClick(name){
   var C = { x:$('relCanvas').clientWidth / 2, y:$('relCanvas').clientHeight / 2 };
   var toView = { tx:C.x, ty:C.y, k:fromView.k };
   var t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-  var dur = 350;
+  var dur = fullMotion() ? 350 : 1;
   function frame(now){
     var t = Math.min(1, ((now || t0) - t0) / dur);
     var e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // easeInOutCubic
@@ -8970,7 +9352,7 @@ function advanceCalDate(cv){
   if(!cv || !parseDate(cv.calDate) || calBusy[cv.id]) return;
   if(missingKey(cv)) return;
   calBusy[cv.id] = true;
-  var ctx = cv.history.filter(function(m){ return m.status !== 'streaming'; }).slice(-24);
+  var ctx = cv.history.slice(-25).filter(function(m){ return m.status !== 'streaming'; }).slice(-24);
   if(!ctx.length){ calBusy[cv.id] = false; return; }
   var lines = ctx.map(function(m){ return (m.speakerId === 'user' ? '我' : msgLabel(m)) + '：' + String(m.text || '').slice(0, 200); }).join('\n');
   var msgs = [
@@ -9172,6 +9554,7 @@ $('msgList').addEventListener('click', function(e){
 function atBottom(){
   var l = $('msgList');
   if(!l) return true;
+  if(nextPage !== null) return false;
   return l.scrollTop + l.clientHeight >= l.scrollHeight - 90;
 }
 function inChatView(){ return window.innerWidth > 780 || document.body.classList.contains('chat-open'); }
@@ -9182,20 +9565,51 @@ function syncScrollDown(){
   if(!cv || !inChatView()){ b.classList.remove('show'); return; }
   b.classList.toggle('show', !atBottom());
 }
-var sdTick = 0, sdRaf = 0;
-function updateScrollDown(){ if((sdTick++ % 5) === 0) queueScrollDown(); }   // 流式逐字时别每块都量一次，避免卡顿
+var sdRaf = 0;
 function queueScrollDown(){
   if(sdRaf) return;
-  sdRaf = (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(function(){ sdRaf = 0; syncScrollDown(); });
+  sdRaf = (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(function(){
+    sdRaf = 0;
+    if(nextPage !== null && isNearBottom()) appendHistoryPage();
+    syncScrollDown();
+  });
 }
 function initScrollWatch(){
   var l = $('msgList');
-  if(l) l.addEventListener('scroll', queueScrollDown, { passive:true });   // 滚动回调里量 scrollHeight 会强制布局，挪到 rAF 里做
+  if(l) l.addEventListener('scroll', function(){
+    if(l.scrollTop < 120 && firstRendered && l.clientHeight) prependHistory();
+    queueScrollDown();
+  }, { passive:true });   // 滚动回调里量 scrollHeight 会强制布局，挪到 rAF 里做
   window.addEventListener('resize', queueScrollDown);
+  if(window.matchMedia){
+    var narrow = window.matchMedia('(max-width:780px)');
+    if(narrow.addEventListener) narrow.addEventListener('change',drawConversations);
+  }
   $('scrollDown').addEventListener('click', function(){ scrollBottom(true); });
   syncScrollDown();
 }
 
+/* 搜索时固定首页；聊天输入与表单仅让出键盘遮挡的底部区域。 */
+function syncKeyboard(nativeHeight){
+  var root = document.documentElement, vv = window.visualViewport;
+  var follow = inChatView() && atBottom();
+  var height = isNativeApp() ? Number(nativeHeight) : vv && vv.scale === 1 ? Math.round(innerHeight-vv.height) : 0;
+  if(!isFinite(height) || height < 80) height = 0;
+  root.style.setProperty('--keyboard',height+'px');
+  root.classList.toggle('typing',height>0);
+  if(height){
+    var field = document.activeElement;
+    if(field && field.closest('.modal-body,.settings-scroll,.edit-box') && field.scrollIntoView) field.scrollIntoView({block:'nearest'});
+    if(window.scrollY) window.scrollTo(0,0);
+  }
+  if(follow && document.activeElement === $('input')) scrollBottom();
+  queueScrollDown();
+}
+window.setKeyboardInset = syncKeyboard;
+if(window.visualViewport && !isNativeApp()){
+  window.visualViewport.addEventListener('resize',syncKeyboard);
+  window.visualViewport.addEventListener('scroll',syncKeyboard);
+}
 load();
 applyTheme(settings.theme);
 fixModalFooters();
@@ -9203,7 +9617,7 @@ setupSettings();
 initScrollWatch();
 setTimeout(function(){ syncStatusBarColor(settings.theme); }, 700);   // 安卓壳的桥可能晚一点才就绪，就绪后再同步一次状态栏
 buildAvatarGrid($('emojiGrid'), selectEmoji);
-buildAvatarGrid($('gsEmojiGrid'), selectGsEmoji);
+
 buildAvatarGrid($('dmEmojiGrid'), selectDmEmoji);
 buildAvatarGrid($('libEmojiGrid'), selectLibEmoji);
 $('aboutVer').textContent = 'v' + APP_VERSION;
@@ -9214,6 +9628,7 @@ if(current() && current().history.length && missingKey(current())) addNote(keyNo
 (function(){
   var sp = document.getElementById('splash');
   if(!sp) return;
+  if(settings.motion === 'off'){ sp.classList.add('splash-gone'); return; }
   setTimeout(function(){ sp.classList.add('splash-out'); }, 950);
   setTimeout(function(){ sp.classList.add('splash-gone'); }, 1450);
 })();

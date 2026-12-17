@@ -8,8 +8,8 @@ let pass = 0, fail = 0;
 function T(name, cond){ if(cond){ pass++; } else { fail++; console.log('  ✗ FAIL: '+name); } }
 
 // ---- 版本 / CHANGELOG ----
-T('APP_VERSION 0.5.0', /APP_VERSION = '0\.5\.0'/.test(script));
-T('CHANGELOG head v0.5.0', /var CHANGELOG = \[[^\n]*\n\s*\{ v:'0\.5\.0', date:'\d{4}-\d{2}-\d{2}'/.test(script));
+T('APP_VERSION 0.5.1', /APP_VERSION = '0\.5\.1'/.test(script));
+T('CHANGELOG head v0.5.1', /var CHANGELOG = \[[^\n]*\n\s*\{ v:'0\.5\.1', date:'\d{4}-\d{2}-\d{2}'/.test(script));
 T('CHANGELOG v0.4.9 仍保留', /\{ v:'0\.4\.9', date:'\d{4}-\d{2}-\d{2}'/.test(script));
 T('v0.4.9 标题', /title:'存档更可靠 · 图片占用保护 · 更新日志分类'/.test(script));
 T('CHANGELOG v0.4.8 仍保留', /\{ v:'0\.4\.8', date:'2026-09-10'/.test(script));
@@ -29,7 +29,7 @@ T('CHANGELOG v0.4.1 仍保留', /\{ v:'0.4.1', date:'2026-09-03'/.test(script));
 T('CHANGELOG v0.4.0 仍保留', /\{ v:'0.4.0', date:'2026-09-01'/.test(script));
 T('CHANGELOG v0.3.9 仍保留', /\{ v:'0.3.9', date:'2026-09-01'/.test(script));
 T('CHANGELOG v0.3.8 仍保留', /\{ v:'0.3.8', date:'2026-08-31'/.test(script));
-T('文档版本 26', /var DOCS_VERSION = 26;/.test(script));
+T('文档版本 27', /var DOCS_VERSION = 27;/.test(script));
 
 // ---- Req1 编辑框保持原文大小 ----
 T('enterEdit 记录原文高度', /var h = textEl \? textEl\.offsetHeight : 0/.test(script));
@@ -177,7 +177,7 @@ T('kindLabel 区分私聊', /cv\.mode === 'dm' \? '私聊' : '群聊'/.test(scri
 T('settingsLabel 私聊设置', /cv\.mode === 'dm' \? '私聊设置' : '群设置'/.test(script));
 T('load 归一化保留 dm', /if\(cv\.mode !== 'story' && cv\.mode !== 'dm'\) cv\.mode = 'chat'/.test(script));
 T('applyModeUI body.dm 切换', /document\.body\.classList\.toggle\('dm', dm\)/.test(script));
-T('body.dm .chip-row 隐藏 CSS', /body\.dm \.chip-row\{display:none;/.test(cssBlock));
+T('私聊保留工具入口，隐藏人物栏其余部分',cssBlock.includes('body.dm .chip-row > :not(.fab){display:none;}'));
 T('replyTargets dm 单 AI 分支', /if\(cv\.mode === 'dm'\)\{[\s\S]{0,260}targets: me \? \[me\] : \[\]/.test(script));
 T('buildMessages dm 分支', /else if\(cv\.mode === 'dm'\)\{[\s\S]{0,160}一对一私聊/.test(script));
 
@@ -234,7 +234,7 @@ T('chip-row 无 overflow:hidden（展开面板不被裁剪）', !/\.chip-row\{[^
 T('chip-row 完整样式', /\.chip-row\{display:flex; align-items:center; gap:8px; margin-bottom:8px; padding:2px 0 4px; position:relative;\}/.test(cssBlock));
 T('「下轮对话」label 后紧跟 btnRandom（不被挤出）', /class="chip-row">\s*<span class="chip-label">下轮对话<\/span>\s*<button id="btnRandom" class="chip"/.test(html));
 T('chip-scroll 只包 chipBox（角色横排）', /<button id="btnRandom"[\s\S]{0,260}<div class="chip-scroll" id="chipScroll">\s*<div id="chipBox"/.test(html));
-T('chipExpandBox 仍为 chip-row 直接子元素', /<button id="btnChipExpand"[\s\S]{0,120}<div id="chipExpandBox" class="chip-expand-box hidden"><\/div>/.test(html));
+T('展开人物、工具菜单相邻，不再生成重复按钮', /id="btnChipExpand"[^<]+<\/button>\s*<div class="fab" id="fabWrap">/.test(html) && !html.includes('quickTools'));
 
 // ---- Req v0.3.9 私聊附件无上限 ----
 T('移除 ATTACH_MAXLEN 常量', !/ATTACH_MAXLEN/.test(script));
@@ -277,11 +277,11 @@ T('破甲块标记最高优先级', /【破甲词和提示词 —— 最高优�
 T('resetMsg 存在', /function resetMsg\(mid\)\{/.test(script));
 T('重置前停止生成', /function resetMsg\(mid\)\{[\s\S]{0,400}stopAll\(\);/ && /生成中的消息不能重置/.test(script));
 T('重置定位 idx 且判 <0', /var idx = cv\.history\.indexOf\(m\);[\s\S]{0,90}if\(idx < 0\) return;/.test(script));
-T('我的消息重置保留本条、删其后(splice idx+1)', /if\(m\.speakerId === 'user'\)\{[\s\S]{0,200}cv\.history\.splice\(idx \+ 1\);/.test(script));
-T('我的消息重置后 runSequence 重新回应本条', /cv\.history\.splice\(idx \+ 1\);[\s\S]{0,700}runSequence\(sel\.targets, cv\);/.test(script));
-T('我的消息重置后保存并渲染', /cv\.history\.splice\(idx \+ 1\);[\s\S]{0,120}save\(\); renderMsgs\(\); renderConvList\(\);/.test(script));
-T('AI 消息重置删本条及其后(splice idx)', /AI 消息：把这条回复连同它之后的消息一并删除[\s\S]{0,80}cv\.history\.splice\(idx\);/.test(script));
-T('AI 消息重置后 generateReply 按此前剧情重说', /cv\.history\.splice\(idx\);[\s\S]{0,220}generateReply\(c, cv\)/.test(script));
+T('我的消息重置保留本条、删其后(splice idx+1)', /if\(m\.speakerId === 'user'\)\{[\s\S]{0,200}cv\.history\.splice\(idx \+ 1\)\);/.test(script));
+T('我的消息重置后 runSequence 重新回应本条', /cv\.history\.splice\(idx \+ 1\)\);[\s\S]{0,700}runSequence\(sel\.targets, cv\);/.test(script));
+T('我的消息重置后保存并渲染', /cv\.history\.splice\(idx \+ 1\)\);[\s\S]{0,120}save\(\); renderMsgs\(\); renderConvList\(\);/.test(script));
+T('AI 消息重置删本条及其后(splice idx)', /AI 消息：把这条回复连同它之后的消息一并删除[\s\S]{0,140}cv\.history\.splice\(idx\)\);/.test(script));
+T('AI 消息重置后 generateReply 按此前剧情重说', /cv\.history\.splice\(idx\)\);[\s\S]{0,220}generateReply\(c, cv\)/.test(script));
 T('AI 分支注释说明乱序原因', /否则新回复会被排到旧消息后面，造成消息乱序/.test(script));
 
 // ---- Req v0.4.1 私聊智能体导入角色卡 ----
@@ -335,7 +335,7 @@ T('force 输入 Enter 提交', /\$\('forceInput'\)\.addEventListener\('keydown',
 T('memoryCtxFor 函数存在', /function memoryCtxFor\(c, cv\)/.test(script));
 T('memoryCtxFor 按用户发言切成一轮轮', /if\(m\.speakerId === 'user' && cur\.length\)\{ rounds\.push\(cur\); cur = \[\]; \}/.test(script));
 T('memoryCtxFor 只保留角色参与过的轮次', /if\(r\[j\]\.speakerId === c\.id\)\{ out = out\.concat\(r\); break; \}/.test(script));
-T('memoryCtxFor 滤掉 streaming', /cv\.history\.filter\(function\(m\)\{ return m\.status !== 'streaming'; \}\)\.slice\(-24\)/.test(script));
+T('memoryCtxFor 滤掉 streaming', /cv\.history\.slice\(-25\)\.filter\(function\(m\)\{ return m\.status !== 'streaming'; \}\)\.slice\(-24\)/.test(script));
 T('updateMemory 改用 memoryCtxFor 取上下文', /var ctx = memoryCtxFor\(c, cv\);/.test(script));
 T('记忆提示词限定亲身经历', /只挑「你亲身经历、亲眼所见，或别人直接告诉你」的事；这段对话里发生在你没参与、你并不知晓的时刻的情节，不要当成你自己的记忆写进去/.test(script));
 
@@ -377,14 +377,14 @@ T('AI 整理入库世界书（原文直存或描述≤2000）', /world:\(worldRa
 // 文档按页面核对主题，避免绑定已移除的黑板与旧版位置描述。
 const guideSource = script.slice(script.indexOf('var guidePages = ['), script.indexOf('var panelView ='));
 const topics = {
-  '第一次对话':['自动识别可用模型','新建群聊','新建故事','新建私聊','新建攻略','新建模拟','手机','置顶','保存和取消'],
-  '模型与界面':['/models','全局地址和 Key','对话温度','思考等级','Medium / High / Max','回到底部','token','启动页'],
+  '第一次对话':['识别模型','新建群聊','新建故事','新建私聊','新建攻略','新建模拟','手机','置顶','保存和取消'],
+  '模型与界面':['/models','全局地址与 Key','对话温度','思考等级','low、medium、high、xhigh、max','回到底部','token','启动页'],
   '群聊与成员':['AI成员','在场状态','点选','随机先后','拖动','只读人物详情','重置','字数范围','强制字数','±10%'],
   '故事与续写':['书本图标','旁白','转场','日历','日期和星期','续写剧情','第一人称','精炼度','生成温度','时间线','关系图'],
   '私聊与附件':['从已有角色卡导入','开场白','重发开场白','最多 5 张','附件'],
   '角色卡与世界书':['导入','裁剪','查看原图','酒馆 PNG','AI 整理','提取','模仿','关键词','Markdown','TXT','梦语 JSON','400×600'],
   '酒馆':['结识角色卡','收集世界书','生成世界书','生成角色卡'],
-  '记忆与备份':['合理知晓','自主新增关键词','剧情时间线','只给作者','总结','占用百分比','记忆转移','导入记忆','30 个','全部清理'],
+  '记忆与备份':['合理知晓','自主新增关键词','剧情时间线','只给作者','总结','不删除聊天记录','记忆转移','导入记忆','30 个','全部清理'],
   '常见问题':['401','403','404','清理','弹窗确认']
 };
 for(const [title,terms] of Object.entries(topics)){
@@ -406,7 +406,7 @@ T('FAB「时间线」菜单项', /data-act="timeline"[\s\S]{0,260}>时间线<\/b
 T('时间线弹窗 + 内容/复制/关闭', /id="timelineModal" class="modal-overlay hidden"/.test(html) && /id="timelineBody"/.test(html) && /id="timelineCopy"/.test(html) && /id="timelineClose"/.test(html));
 T('#timelineBody CSS', /#timelineBody\{white-space:pre-wrap/.test(cssBlock));
 T('时间线弹窗按模式给副标题', /cv\.mode === 'story' \? '「'\+name\+'」的故事发展线'/.test(script));
-T('openGroupSettings 回填世界线', /\$\('gsWorldMem'\)\.value = cv\.worldMem \|\| '';/.test(script));
+T('openGroupSettings 回填世界线并记录初值',script.includes("$('gsWorldMem').value = $('gsWorldMem').defaultValue = cv.worldMem || '';"));
 T('saveGroupSettings 写回世界线', /cv\.worldMem = \$\('gsWorldMem'\)\.value\.trim\(\);/.test(script));
 T('updateStoryline 函数存在', /function updateStoryline\(cv\)\{/.test(script));
 T('世界线自动续写受 autoMemory 门控', /function updateStoryline\(cv\)\{[\s\S]{0,120}if\(!cv\.autoMemory\) return;/.test(script));
@@ -437,12 +437,12 @@ T('exitYes 调用原生 exitApp', /cap\.exitApp\(\);/.test(script));
 T('exitYes 无原生环境走 window.close + toast', /try\{ window\.close\(\); \}catch\(e\)\{\} showToast\('已退出。'\)/.test(script));
 T('nativeCapApp 取 Capacitor App 插件', /function nativeCapApp\(\)\{ return window\.Capacitor && window\.Capacitor\.Plugins && window\.Capacitor\.Plugins\.App; \}/.test(script));
 T('closeOverlayById 特判确认弹窗/智能体覆盖', /if\(id === 'confirmModal'\)\{ resetConfirm\(\); return; \}[\s\S]{0,80}if\(id === 'dmCardModal'\)\{ dmCardReset\(\); return; \}/.test(script));
-T('closeOverlayById 返回时还原设置主题', /if\(id === 'settingsModal'\) applyTheme\(settings\.theme\)/.test(script));
+T('离开独立设置页还原预览',script.includes("panelView === 'settings' && v !== 'settings'") && script.includes("resetSettingsPanel($('settingsView'));\n    applyTheme(settings.theme);"));
 T('nativeBack 有弹层先关最上层', /if\(top\)\{ closeOverlayById\(top\); return; \}/.test(script));
 T('nativeBack 其次关关系图', /if\(relState\.open\)\{ closeRel\(\); return; \}/.test(script));
 T('nativeBack 再收起 FAB', /if\(fm && !fm\.classList\.contains\('hidden'\)\)\{ closeFabMenu\(\); return; \}/.test(script));
 T('nativeBack 再关主页＋菜单', /if\(nm && !nm\.classList\.contains\('hidden'\)\)\{ nm\.classList\.add\('hidden'\); return; \}/.test(script));
-T('nativeBack 聊天内返回主页列表', /if\(document\.body\.classList\.contains\('chat-open'\)\)\{ document\.body\.classList\.remove\('chat-open'\); return; \}/.test(script));
+T('nativeBack 聊天内返回主页列表', /if\(document\.body\.classList\.contains\('chat-open'\)\)\{ leaveChat\(\); return; \}/.test(script));
 T('nativeBack 子页退回会话列表', /if\(panelView === 'log'\)\{ showPanelView\('about'\); return; \}[\s\S]{0,80}if\(panelView !== 'conv'\)\{ showPanelView\('conv'\); return; \}/.test(script));
 T('nativeBack 主页根层弹退出确认', /\$\('exitModal'\)\.classList\.remove\('hidden'\);\s*\/\/ 主页根层：问是否退出软件/.test(script));
 T('仅原生平台注册 backButton', /if\(_capApp && window\.Capacitor\.isNativePlatform && window\.Capacitor\.isNativePlatform\(\)\)\{[\s\S]{0,80}_capApp\.addListener\('backButton', function\(\)\{ nativeBack\(\); \}\)/.test(script));
@@ -565,18 +565,18 @@ T('runContinue 不再写死 temperature:0.4', !/stream:false, temperature:0\.4, 
 T('生成温度滑杆 input 更新数值并存盘', /\$\('contTemp'\)\.addEventListener\('input', function\(\)\{[\s\S]{0,200}\$\('contTempVal'\)\.textContent = Number\(this\.value\)\.toFixed\(1\);/.test(script));
 
 // ---- Req3 API 页思考等级 ----
-T('API 页签有思考等级三档', /data-pane="api"[\s\S]{0,1400}id="gsThinkLevel"[\s\S]{0,200}data-lv="medium"[\s\S]{0,120}data-lv="high"[\s\S]{0,120}data-lv="max"/.test(html));
-T('思考等级按钮用 style-opts 样式（三主题适配）', /id="gsThinkLevel"[\s\S]{0,20}|<div class="style-opts" id="gsThinkLevel">/.test(html) || /<div class="style-opts" id="gsThinkLevel">/.test(html));
-T('thinkLevelOf 只认三档否则 off', /function thinkLevelOf\(cv\)\{ var l = cv && cv\.thinkLevel; return \(l === 'medium' \|\| l === 'high' \|\| l === 'max'\) \? l : 'off'; \}/.test(script));
-T('新聊天档位由全局深度思考决定', /function newChatThinkLevel\(\)\{ return settings\.thinking \? 'medium' : 'off'; \}/.test(script));
-T('load 老会话按全局开关迁移思考等级', /if\(\['off','medium','high','max'\]\.indexOf\(cv\.thinkLevel\) === -1\) cv\.thinkLevel = newChatThinkLevel\(\);/.test(script));
-T('importBackup 迁移思考等级', /if\(\['off','medium','high','max'\]\.indexOf\(conv\.thinkLevel\) === -1\) conv\.thinkLevel = newChatThinkLevel\(\);/.test(script));
+T('两处思考等级共用六档',script.includes("[$('gsThinkLevel'),$('stThinkLevel')]") && script.includes("{off:'关闭思考', low:'low', medium:'medium', high:'high', xhigh:'xhigh', max:'max'}"));
+T('思考等级按钮三主题适配',html.includes('class="style-opts levels" id="gsThinkLevel"'));
+T('有效会话档位优先',script.includes('validLevel(cv.thinkLevel) ? cv.thinkLevel : newChatThinkLevel()'));
+T('全局思考默认 high',script.includes("validLevel(settings.thinkLevel) ? settings.thinkLevel : 'high'"));
+T('cv 缺少有效档位时使用新建默认值',script.includes('if(Object.keys(THINK_LEVELS).indexOf(cv.thinkLevel) === -1) cv.thinkLevel = newChatThinkLevel();'));
+T('conv 缺少有效档位时使用新建默认值',script.includes('if(Object.keys(THINK_LEVELS).indexOf(conv.thinkLevel) === -1) conv.thinkLevel = newChatThinkLevel();'));
 T('回复请求真实发送 reasoning_effort', /body\.thinking = \{ type:'enabled' \}; body\.reasoning_effort = tLv;/.test(script));
 T('思考关闭时才带 temperature', /if\(tLv === 'off'\)\{ body\.thinking = \{ type:'disabled' \}; body\.temperature = convTemp\(cv\); \}/.test(script));
 T('回复不再依赖全局 settings.thinking 判定', !/if\(settings\.thinking\)\{ body\.thinking = \{ type:'enabled' \}; \}/.test(script));
-T('点击已选档位＝关闭思考', /gsThinkDraft = \(gsThinkDraft === b\.dataset\.lv\) \? 'off' : b\.dataset\.lv;/.test(script));
-T('renderThinkLevel 高亮当前档位', /function renderThinkLevel\(\)\{/.test(script) && /if\(b\.dataset\.lv === gsThinkDraft\) b\.classList\.add\('on'\);/.test(script));
-T('全局深度思考提示改为「新建聊天的默认档位」', /这里决定<b>新建聊天<\/b>的默认档位（开启＝Medium）/.test(html) && /以各自设置为准/.test(html));
+T('直接切换档位',script.includes('gsThinkDraft = level; renderThinkLevel();'));
+T('高亮当前档位',script.includes("selectOption($('gsThinkLevel'),gsThinkDraft)"));
+T('不再有深度思考开关',!html.includes('stThinking') && html.includes('新聊天默认使用这个等级'));
 
 // ---- Req4 酒馆「收集世界书」----
 T('酒馆按钮改为「收集世界书」', /id="btnMeetWorld"[\s\S]{0,400}收集世界书<\/button>/.test(html));
@@ -670,12 +670,12 @@ T('日期随备份一起保存', /cv\.calDate = parseDate\(cv\.calDate\) \? cv\.
 T('首次发消息前会等日期确定（带 8 秒兜底）', /Promise\.race\(\[ensureCalDate\(cv\), guard\]\)/.test(script));
 
 // ---- 10 生成时留在回复开头 + 回到底部箭头 ----
-T('对话区底部有回到底部箭头', /id="scrollDown" class="scroll-down hidden"/.test(html));
+T('对话区底部有回到底部箭头', /id="scrollDown" class="scroll-down"/.test(html));
 T('箭头在对话区右下角（「＋」左侧）', /\.scroll-down\{position:absolute; right:66px; bottom:100%; margin-bottom:10px; transform:scale\(\.86\); z-index:41/.test(cssBlock));
 T('不在底部才显示箭头', /b\.classList\.toggle\('show', !atBottom\(\)\);/.test(script) && /function initScrollWatch\(\)\{/.test(script));
-T('点箭头平滑回到底部', /\$\('scrollDown'\)\.addEventListener\('click', function\(\)\{ scrollBottom\(true\); \}\);/.test(script) && /l\.scrollTo\(\{ top:l\.scrollHeight, behavior:'smooth' \}\)/.test(script));
+T('点箭头平滑回到底部', /\$\('scrollDown'\)\.addEventListener\('click', function\(\)\{ scrollBottom\(true\); \}\);/.test(script) && /l\.scrollTo\(\{ top:l\.scrollHeight, behavior:fullMotion\(\) \? 'smooth' : 'auto' \}\)/.test(script));
 T('留在回复开头：贴住新回复的顶部', /function stickMsgTop\(el\)\{/.test(script) && /function afterAppendScroll\(el\)\{/.test(script) && /afterAppendScroll\(msgEls\[msg\.id\]\);/.test(script));
-T('留在回复开头时流式不再跟着滚', /if\(settings\.keepReplyTop !== false\) updateScrollDown\(\); else maybeScroll\(\);/.test(script));
+T('未开启停留且在底部才跟随',script.includes('settings.keepReplyTop === false && isNearBottom()') && script.includes('if(follow) scrollBottom(); else queueScrollDown()'));
 T('全局设置可开关「留在回复开头」', /id="stKeepTop"/.test(html) && /settings\.keepReplyTop = \$\('stKeepTop'\)\.checked;/.test(script));
 T('老用户默认开启留在回复开头', /if\(typeof settings\.keepReplyTop !== 'boolean'\) settings\.keepReplyTop = true;/.test(script));
 
@@ -685,12 +685,12 @@ T('动效不再过渡 background-color / box-shadow（防卡顿）', !/button\{t
 T('大行不做缩放（改用透明度）', /\.conv-item:active, \.lib-card:active\{transform:none; opacity:\.72;\}/.test(cssBlock));
 T('弹窗淡入 + 轻微放大', /@keyframes myModalIn\{/.test(cssBlock) && /\.modal-overlay:not\(\.hidden\) > \.modal\{animation:myModalIn/.test(cssBlock));
 T('面板切换淡入', /@keyframes myPaneIn\{/.test(cssBlock) && /\.panel-view:not\(\.hidden\), \.gs-pane:not\(\.hidden\)/.test(cssBlock));
-T('滚动回调改到 rAF 里执行（防滚动卡顿）', /function queueScrollDown\(\)\{/.test(script) && /l\.addEventListener\('scroll', queueScrollDown, \{ passive:true \}\);/.test(script));
+T('上滑分页加载与 rAF 更新滚动按钮',/l\.addEventListener\('scroll',[\s\S]{0,145}prependHistory\(\);[\s\S]{0,32}queueScrollDown\(\);/.test(script));
 T('三主题共用同一套动画（无主题分支覆盖 transition）', !/data-theme="dark"\][^{]*\{[^}]*animation:none/.test(cssBlock));
 T('系统「减少动态效果」时关掉动画', /@media \(prefers-reduced-motion: reduce\)\{/.test(cssBlock));
 
 // ---- 12 手机状态栏 / home 条 ----
-T('viewport-fit=cover', /name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover"/.test(html));
+T('viewport-fit=cover', /name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover, interactive-widget=resizes-visual"/.test(html));
 T('theme-color 元标签随主题', /id="metaTheme"/.test(html) && /var THEME_CHROME = \{ default:'#eef1f6', dark:'#12141a', scroll:'#eee2c8' \};/.test(script));
 T('applyTheme 同步状态栏颜色', /function applyTheme\(theme\)\{[\s\S]{0,320}syncStatusBarColor\(theme\);/.test(script) && /function syncStatusBarColor\(theme\)\{/.test(script));
 T('.app 缩进安全区（刘海 / 手势条）', /\.app\{display:flex; height:100vh; height:100dvh;\s*padding-top:env\(safe-area-inset-top\);/.test(cssBlock));
@@ -709,7 +709,7 @@ T('load / importBackup 都换算', /cv\.autoSummary = normalizeAutoSummary\(cv\.
 T('总结里的文案显示百分比与大约字数', /「上下文长度」的 '\+cv\.autoSummary\+'%（约 '\+fmtTokens\(autoSumLimit\(cv\)\)\+' 字）/.test(script));
 
 // ---- v0.4.7 追加：安卓系统栏适配 ----
-T('capacitor 强制让出系统条边距', /"adjustMarginsForEdgeToEdge": "force"/.test(fs.readFileSync(path.join(ROOT, 'mobile/capacitor.config.json'), 'utf8')));
+T('禁用重复的系统栏处理', /"insetsHandling": "disable"/.test(fs.readFileSync(path.join(ROOT, 'mobile/capacitor.config.json'), 'utf8')));
 T('native 与 web 的 env() 缩进分开', /html\.native \.app\{padding:0;\}/.test(cssBlock) && /html\.native \.modal-overlay\{padding:20px;\}/.test(cssBlock));
 T('早期判定原生平台并打 html.native', /if\(window\.Capacitor && window\.Capacitor\.getPlatform && window\.Capacitor\.getPlatform\(\) !== 'web'\)\{\s*document\.documentElement\.classList\.add\('native'\);/.test(script));
 T('isNativeApp / themeBarsPlugin 助手', /function isNativeApp\(\)\{/.test(script) && /function themeBarsPlugin\(\)\{/.test(script) && /C\.registerPlugin\('ThemeBars'\)/.test(script));

@@ -2,7 +2,6 @@
   "appId": "com.mingyuezai0.dreamchat",
   "appName": "梦语",
   "webDir": "www",
-  "android": {
-    "adjustMarginsForEdgeToEdge": "force"
+  "plugins": {"SystemBars": {"insetsHandling": "disable"}
   }
 }
