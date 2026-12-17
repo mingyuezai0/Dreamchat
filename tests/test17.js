@@ -8,8 +8,9 @@ let pass = 0, fail = 0;
 function T(name, cond){ if(cond){ pass++; } else { fail++; console.log('  ✗ FAIL: '+name); } }
 
 // ---- 版本 / CHANGELOG ----
-T('APP_VERSION 0.4.9', /APP_VERSION = '0\.4\.9'/.test(script));
-T('CHANGELOG head v0.4.9', /\{ v:'0\.4\.9', date:'\d{4}-\d{2}-\d{2}'/.test(script));
+T('APP_VERSION 0.5.0', /APP_VERSION = '0\.5\.0'/.test(script));
+T('CHANGELOG head v0.5.0', /var CHANGELOG = \[[^\n]*\n\s*\{ v:'0\.5\.0', date:'\d{4}-\d{2}-\d{2}'/.test(script));
+T('CHANGELOG v0.4.9 仍保留', /\{ v:'0\.4\.9', date:'\d{4}-\d{2}-\d{2}'/.test(script));
 T('v0.4.9 标题', /title:'存档更可靠 · 图片占用保护 · 更新日志分类'/.test(script));
 T('CHANGELOG v0.4.8 仍保留', /\{ v:'0\.4\.8', date:'2026-09-10'/.test(script));
 T('CHANGELOG v0.4.8 标题仍保留', /title:'剧情转场角色 · 私聊开场白 · 续写剧情搬家 · 酒馆 png 导入导出 · 费用真实统计 · 垃圾桶清理'/.test(script));
@@ -28,7 +29,7 @@ T('CHANGELOG v0.4.1 仍保留', /\{ v:'0.4.1', date:'2026-09-03'/.test(script));
 T('CHANGELOG v0.4.0 仍保留', /\{ v:'0.4.0', date:'2026-09-01'/.test(script));
 T('CHANGELOG v0.3.9 仍保留', /\{ v:'0.3.9', date:'2026-09-01'/.test(script));
 T('CHANGELOG v0.3.8 仍保留', /\{ v:'0.3.8', date:'2026-08-31'/.test(script));
-T('BOARD_TUT_VERSION = 25', /var BOARD_TUT_VERSION = 25;/.test(script));
+T('文档版本 26', /var DOCS_VERSION = 26;/.test(script));
 
 // ---- Req1 编辑框保持原文大小 ----
 T('enterEdit 记录原文高度', /var h = textEl \? textEl\.offsetHeight : 0/.test(script));
@@ -373,26 +374,26 @@ T('AI 整理入库卡片（原文直存或人设≤2000）', /persona:\(personaR
 T('AI 整理入库世界书（原文直存或描述≤2000）', /world:\(worldRaw \? worldRaw\.slice\(0,2000\) : txt\.trim\(\)\)/.test(script));
 
 // ---- 教程 ----
-T('主页教程含酒馆结识弹窗四能力', /「酒馆」里点「结识角色卡 \/ 收集世界书」会先弹窗填写意向/.test(script) && /从已有角色卡生成配套的世界书/.test(script));
-T('主页教程含精炼度控制字数', /「精炼度」控制生成字数/.test(script));
-T('主页教程世界书带关键词', /生成的世界书会按剧情自动带上「关键词」/.test(script));
-T('主页教程角色卡提取/模仿', /角色卡也能用 AI「提取 \/ 模仿」/.test(script) && /该文本没有该角色/.test(script));
-T('群聊教程含续写剧情', /「群设置 → 续写剧情」/.test(script));
-T('群聊教程含视角与总结', /第一人称.*主角由你扮演/.test(script) && /总结精炼度.*剧情流程写进会话「总结」/.test(script));
-T('故事教程含续写剧情', /「故事设置 → 续写剧情」/.test(script));
-T('故事教程含世界观自动更新', /「世界观」会随剧情自动更新/.test(script));
-T('主页教程无集市', !/主页教程[^}]*集市/.test(script));
-T('群聊教程含重置删其后重新生成', /重置消息会删掉它之后的内容、按之前的剧情重新生成/.test(script));
-T('私聊教程含从已有角色卡导入', /也可以点「从已有角色卡导入」，把角色卡库里的角色一键覆盖成当前智能体/.test(script));
+// 文档按页面核对主题，避免绑定已移除的黑板与旧版位置描述。
+const guideSource = script.slice(script.indexOf('var guidePages = ['), script.indexOf('var panelView ='));
+const topics = {
+  '第一次对话':['自动识别可用模型','新建群聊','新建故事','新建私聊','新建攻略','新建模拟','手机','置顶','保存和取消'],
+  '模型与界面':['/models','全局地址和 Key','对话温度','思考等级','Medium / High / Max','回到底部','token','启动页'],
+  '群聊与成员':['AI成员','在场状态','点选','随机先后','拖动','只读人物详情','重置','字数范围','强制字数','±10%'],
+  '故事与续写':['书本图标','旁白','转场','日历','日期和星期','续写剧情','第一人称','精炼度','生成温度','时间线','关系图'],
+  '私聊与附件':['从已有角色卡导入','开场白','重发开场白','最多 5 张','附件'],
+  '角色卡与世界书':['导入','裁剪','查看原图','酒馆 PNG','AI 整理','提取','模仿','关键词','Markdown','TXT','梦语 JSON','400×600'],
+  '酒馆':['结识角色卡','收集世界书','生成世界书','生成角色卡'],
+  '记忆与备份':['合理知晓','自主新增关键词','剧情时间线','只给作者','总结','占用百分比','记忆转移','导入记忆','30 个','全部清理'],
+  '常见问题':['401','403','404','清理','弹窗确认']
+};
+for(const [title,terms] of Object.entries(topics)){
+  const start = guideSource.indexOf("title:'" + title + "'");
+  const section = guideSource.slice(start,guideSource.indexOf(']}',start));
+  terms.forEach(term => T('文档「'+title+'」覆盖 '+term, start >= 0 && section.includes(term)));
+}
 
-// ---- 教程 v0.4.3 更新 ----
-T('主页教程含导入确认弹窗 + AI 整理', /点「角色卡 \/ 世界书」页的「导入」会先弹窗确认文件类型/.test(script) && /不符合（小说 \/ 散文 \/ 零散设定）就调用 AI 整理成规范格式/.test(script));
-T('主页教程保留提取/模仿带关键词句', /提取 \/ 模仿生成的世界书会按剧情自动带上「关键词」/.test(script));
-T('群聊教程含字数范围 + 强制字数', /「＋」里的「字数」分成「字数范围」与「强制字数」[\s\S]{0,120}AI 回复会强制写到约 N 字（±10%）/.test(script));
-T('群聊教程含记忆按剧情知晓', /记住自己亲身经历、剧情里合理知晓的事——没在场、不知情的情节不会被写进记忆/.test(script));
-T('群聊教程含随机顺序固定 + 横滑', /「随机顺序」按钮固定在「下轮对话」右侧/.test(script) && /桌面鼠标滚轮或按住左键拖动、手机手指滑动/.test(script));
-T('故事教程含字数范围 + 强制字数', /「字数」可设「字数范围」（上限 \/ 下限），也能开「强制字数」让 AI 写到约 N 字（±10%）/.test(script));
-T('私聊教程含字数范围 + 强制字数', /字数（字数范围上限 \/ 下限，或强制字数）/.test(script));
+
 
 // ---- v0.4.4 剧情时间线（世界观记忆）----
 T('世界线字段 newConv 默认空', /worldMem:'', worldMemAt:0/.test(script));
@@ -451,15 +452,6 @@ T('菜单顺序：新建故事→新建攻略→新建模拟→导入记忆', /d
 T('新建攻略占位提示开发中', /act === 'guide'\) showToast\('攻略模式开发中，敬请期待'/.test(script));
 T('新建模拟占位提示开发中', /act === 'sim'\) showToast\('模拟模式开发中，敬请期待'/.test(script));
 
-// ---- v0.4.4 教程原地更新 ----
-T('群聊教程含世界线 + 总结仅作者可见', /剧情时间线（世界观记忆）」会自动记录剧情发展、也可手动编辑；时间线与「总结」都只给作者（玩家）看，角色不会看到/.test(script));
-T('群聊教程含关键词自主成长', /经历影响自身塑造的重大剧情后，TA 还会在记忆提炼时自主新增「关键词」——关键词不限于性格，也可以是某个时间 \/ 地点 \/ 物品 \/ 人物 \/ 事件 \/ 身份 \/ 关系等，词长不限/.test(script));
-T('群聊教程 FAB 含时间线小工具', /搜索 \/ 骰子 \/ 费用 \/ 字数 \/ 关系图 \/ 时间线 \/ 图片小工具/.test(script));
-T('故事教程含世界线 + 总结作者可见', /「世界观」页签的「剧情时间线（世界观记忆）」会自动记录故事发展线、也可手动编辑；「总结」可压缩上下文、勾选也能同时压缩角色记忆——时间线与总结都只给作者（玩家）看/.test(script));
-T('故事教程含角色关键词自主成长', /经历影响自身的重大剧情后，角色会自主给「关键词」成长（不限于性格，时间 \/ 地点 \/ 物品 \/ 人物 \/ 事件等皆可，词长不限）/.test(script));
-T('主页教程含新建攻略/新建模拟占位', /另有「新建攻略」「新建模拟」两个占位入口，对应后面将推出的攻略 \/ 模拟模式/.test(script));
-T('私聊教程含世界线 + 总结作者可见', /「世界观」页签里的「剧情时间线（世界观记忆）」会随你们的对话自动记录推进线、也可手动编辑，「＋」里也有「时间线」小工具；时间线与「总结」都只给作者看/.test(script));
-T('私聊教程含关键词自主成长', /重大经历后也会在记忆提炼时自主成长「关键词」/.test(script));
 
 // ---- v0.4.5 导出角色卡 / 世界书：先选格式 ----
 T('导出弹窗 + 四个格式按钮（md / txt / json / 酒馆 png）', /id="exportModal"/.test(html) && /id="btnExportMd"/.test(html) && /id="btnExportTxt"/.test(html) && /id="btnExportJson"/.test(html) && /id="btnExportPng"/.test(html) && /id="btnExportCancel"/.test(html) && !/id="btnExportMarkdown"/.test(html));
@@ -512,7 +504,7 @@ T('裁剪框 CSS 240×240 且 touch-action none', /\.av-crop-box\{[^}]*width:240
 T('LS.trash = ds_trash', /trash:'ds_trash'/.test(script));
 T('TRASH_MAX = 30', /var TRASH_MAX = 30;/.test(script));
 T('垃圾桶侧边栏按钮 btnTrash', /id="btnTrash" class="rail-btn" title="垃圾桶（恢复误删）"/.test(html));
-T('垃圾桶按钮在黑板之上', html.indexOf('id="btnTrash"') < html.indexOf('id="btnBoard"'));
+T('垃圾桶按钮在文档之上', html.indexOf('id="btnTrash"') < html.indexOf('id="btnDocs"'));
 T('btnTrash 用描线 SVG（fill:none stroke:currentColor）', /id="btnTrash"[\s\S]{0,120}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"/.test(html));
 T('垃圾桶面板 trashView + trashList', /id="trashView" class="panel-view hidden"/.test(html) && /id="trashList"/.test(html));
 T('TRASH_KIND 三种类型', /var TRASH_KIND = \{ card:'角色卡', world:'世界书', conv:'聊天' \};/.test(script));
@@ -527,7 +519,7 @@ T('删角色卡 / 世界书先进垃圾桶', /pushTrash\(kind, /.test(script));
 T('删聊天先进垃圾桶', /pushTrash\('conv', /.test(script));
 T('load 归一化垃圾桶并截断 30', /trash\.filter\(function\(t\)\{[\s\S]{0,200}(t\.kind === 'card' \|\| t\.kind === 'world' \|\| t\.kind === 'conv')[\s\S]{0,60}\}\)\.slice\(0, TRASH_MAX\);/.test(script));
 // save() 现在是「按键表写入 + 跳过未变化 + 失败要提示」，垃圾桶必须在键表里
-T('save 持久化垃圾桶', /var map = \{ set:settings, convs:convs, cards:cards, worlds:worlds, board:board, trash:trash \};/.test(script) && /localStorage\.setItem\(LS\[k\], str\);/.test(script));
+T('save 持久化垃圾桶', /var map = \{ set:settings, convs:convs, cards:cards, worlds:worlds, trash:trash \};/.test(script) && /localStorage\.setItem\(LS\[k\], str\);/.test(script));
 T('save 写失败不再静默吞掉', /存档写入失败/.test(script) && /_lsWarned/.test(script) && /请到主页「垃圾桶」清理旧记录/.test(script));
 T('save 跳过未变化的键', /if\(_lsCache\[k\] === str\) continue;/.test(script));
 T('showPanelView 支持 trash 面板', /\$\('trashView'\)\.classList\.toggle\('hidden', v!=='trash'\);/.test(script) && /\$\('btnTrash'\)\.classList\.toggle\('on', v==='trash'\);/.test(script));
@@ -543,15 +535,6 @@ T('linkGo 才真正跳转', /\$\('linkGo'\)\.addEventListener\('click', function
 T('linkCancel 只关闭不跳转', /\$\('linkCancel'\)\.addEventListener\('click', closeLinkConfirm\);/.test(script));
 T('GitHub / 哔哩 / QQ 三链接都走确认弹窗', /openLinkConfirm\('https:\/\/github\.com\/mingyuezai0\/Dreamchat'/.test(script) && /openLinkConfirm\('https:\/\/space\.bilibili\.com\/498726578'/.test(script) && /openLinkConfirm\(QQ_GROUP_URL,/.test(script));
 
-// ---- v0.4.5 教程原地更新 ----
-T('主页教程含垃圾桶恢复', /「垃圾桶」保留你最近删除的角色卡、世界书与聊天（最多 30 个），点「恢复」即可复原/.test(script));
-T('主页教程侧边栏含垃圾桶', /左边一列：酒馆 \/ 垃圾桶 \/ 黑板 \/ 角色卡 \/ 世界书 \/ 关于 \/ 设置，都是描线图标。/.test(script));
-T('主页教程含导出四格式', /「导出」时先选格式：md \/ txt 是纯文本（方便阅读、编辑与分享），梦语 json 是完整备份（可原样导入回来，含头像），酒馆 png 会把头像画进 400×600 的图里/.test(script));
-T('主页教程含头像裁剪 + 查看原图', /上传图片做头像时会先让你裁剪：拖动图片调整位置、滑动缩放，还能「查看原图」/.test(script));
-T('主页教程含关于链接确认', /「关于」页的 GitHub \/ 哔哩哔哩 \/ QQ 群链接，点一下会先弹窗确认，点「取消」就不会跳转；页面上不显示具体网址。/.test(script));
-T('群聊教程含续写剧情时间线', /同时还会把原文剧情按发生顺序整理成「剧情时间线（世界观记忆）」，接着往下续写时事件先后有据可依/.test(script));
-T('群聊教程含关系名画在头像之上', /连线上的「关系名」画在角色头像之上（不会被头像挡住），名字较长时会自动折成两行。/.test(script));
-T('故事教程含续写剧情时间线', /还会把原文剧情按发生顺序整理成「剧情时间线（世界观记忆）」，角色记忆也按时间顺序记录、只记 TA 亲身经历或被告知的事（不知情的情节不会被提起）。/.test(script));
 
 // ================= v0.4.6 =================
 
@@ -600,22 +583,15 @@ T('酒馆按钮改为「收集世界书」', /id="btnMeetWorld"[\s\S]{0,400}收�
 T('界面各处「结识世界书」字样已清除（CHANGELOG 历史除外）', !/结识世界书<\/button>/.test(html) && !/<h3>结识世界书<\/h3>/.test(html) && !/先「结识世界书」/.test(html) && !/想结识怎样的世界/.test(html));
 T('收集世界书弹窗标题', /id="meetWorldModal"[\s\S]{0,120}<h3>收集世界书<\/h3>/.test(html));
 T('收集世界书弹窗文案', /想收集怎样的世界？可只填一部分/.test(html));
-T('酒馆下拉占位改为收集世界书', /（暂无世界书，先「收集世界书」）/.test(script));
+T('酒馆无库存下拉提示', script.includes('暂无世界书') && script.includes('暂无角色卡'));
 T('酒馆生成提示语改为收集', /客人想收集这样一部世界书：/.test(script));
 T('生成世界书成功 toast 改为收集成功', /showToast\(isCard \? '结识成功：「'\+card\.name\+'」' : '收集成功：世界书《'\+world\.name\+'》'\);/.test(script));
 
 // ---- Req5 故事默认头像只留书本 ----
-T('AV_STORY 只剩书本两条 path', /var AV_STORY = '<svg[\s\S]{0,400}?<\/svg>';/.test(script) && /var AV_STORY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v13"\/><path d="M3 18a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"\/><\/svg>';/.test(script));
+T('故事使用新版书本头像并兼容旧版', script.includes("var AV_STORY = '<svg viewBox=\"0 0 80 80\"") && script.includes('[OLD_STORY,AV_STORY]'));
 T('AV_STORY 不再有笔的两条 path', !/M17\.5 3\.5l3\.5 3\.5/.test(script) && !/M14\.5 6\.5l3 3/.test(script));
-T('群聊 / 私聊默认头像未受影响', /var AV_CHAT = '<svg[\s\S]{0,400}?<\/svg>';/.test(script) && /var AV_DM = '<svg[\s\S]{0,400}?<\/svg>';/.test(script));
+T('群聊 / 私聊各有独立的内置头像', /var AV_CHAT = '<svg[\s\S]{0,400}?<\/svg>';/.test(script) && /var AV_DM = '<svg[\s\S]{0,400}?<\/svg>';/.test(script));
 
-// ---- v0.4.6 教程原地更新 ----
-T('群聊教程含对话温度 / 思考等级', /「AI成员」页签最下方可调「对话温度」（0\.0–2\.0，默认 0\.9，越低越稳定保守、越高越有创意）/.test(script) && /「API」页签最下方可设「思考等级」（Medium \/ High \/ Max，会真实作用在请求上/.test(script));
-T('群聊教程续写剧情含生成温度', /「生成温度」（默认 0\.7）控制生成设定时的随机性/.test(script));
-T('故事教程含温度与思考等级', /「故事设置 → AI成员」页签最下方可调「对话温度」/.test(script));
-T('故事教程头像措辞改为书本', /故事默认是「书本」头像、暖色方形头像框/.test(script));
-T('私聊教程含温度与思考等级', /「智能体」页签最下方可调「对话温度」（0\.0–2\.0，默认 0\.9），「API」页签最下方可设「思考等级」/.test(script));
-T('主页教程故事头像措辞改为书本图标', /暖色方形是「故事」（书本图标）/.test(script));
 
 // ================= v0.4.7 =================
 
@@ -721,14 +697,6 @@ T('.app 缩进安全区（刘海 / 手势条）', /\.app\{display:flex; height:1
 T('弹窗也避开安全区', /\.modal-overlay\{position:fixed; inset:0;[\s\S]{0,200}padding-top:calc\(20px \+ env\(safe-area-inset-top\)\)/.test(cssBlock));
 T('图片查看按钮避开安全区', /\.img-view-x\{position:absolute; top:calc\(14px \+ env\(safe-area-inset-top\)\)/.test(cssBlock));
 
-// ---- v0.4.7 教程原地更新 ----
-T('群聊教程含图片与日历', /「＋」有搜索 \/ 骰子 \/ 费用 \/ 字数 \/ 关系图 \/ 时间线 \/ 图片小工具/.test(script) && /右上角还有「日历」入口/.test(script));
-T('群聊教程含日期推进与角色按日期行事', /角色会照着日期与星期行事（学生周末不上学、深夜会犯困等）/.test(script));
-T('群聊教程含回到底部箭头', /对话区底部中间会出现「回到底部」箭头/.test(script));
-T('故事教程含图片 / 日历 / 人物详情', /「＋」里还有「图片」/.test(script) && /点消息里 AI 的头像或名字，可以看 TA 的人物详情（只读/.test(script));
-T('私聊教程含图片与人物详情', /「图片」一次最多 5 张，会随你写的文字一起发给 AI（需要模型支持看图）/.test(script) && /点 TA 的头像或名字可以看人物详情（只读/.test(script));
-T('主页教程含设置按钮固定与不显示网址', /所有设置窗口的「取消 \/ 保存」都固定在窗口最下方/.test(script) && /页面上不显示具体网址/.test(script));
-T('主页教程含上下文长度与百分比', /「全局设置 → 模型配置」可以填「上下文长度」/.test(script) && /「总结」窗口右上角会显示当前上下文占它的百分比/.test(script));
 
 // ---- v0.4.7 追加：上下文长度单位 k/m + 自动总结百分比 ----
 T('上下文长度支持 k / m 单位', /function normalizeCtxLen\(v\)\{/.test(script) && /\(\[km\]\)\?/.test(script) && /if\(m\[2\] === 'k'\) n \*= 1000;/.test(script) && /else if\(m\[2\] === 'm'\) n \*= 1000000;/.test(script));
@@ -772,7 +740,7 @@ T('开场白随会话保存', /ai\.firstMes = \$\('dmFirstMes'\)\.value\.trim\(\
 T('删除角色卡 / 世界书走应用内确认弹窗', /openConfirm\('删除' \+ \(kind==='card'\?'角色卡':'世界书'\)/.test(script));
 T('编辑窗里的删除也走应用内弹窗', /function deleteLib\(\)\{[\s\S]{0,700}openConfirm\('删除' \+ label,/.test(script));
 T('删除成员走应用内弹窗', /openConfirm\('删除成员', '确定删除「'\+c\.name\+'」吗？/.test(script));
-T('关键词 / 便签删除走免等待确认', /openConfirm\('删除关键词', '确定删除关键词「'\+nm\+'」吗？', function\(\)\{ list\.splice\(i, 1\); renderKwBox\(box, list\); \}, true\);/.test(script) && /openConfirm\('删除便签', '确定删除这张便签吗？'/.test(script));
+T('关键词删除走免等待确认', /openConfirm\('删除关键词', '确定删除关键词「'\+nm\+'」吗？', function\(\)\{ list\.splice\(i, 1\); renderKwBox\(box, list\); \}, true\);/.test(script));
 T('openConfirm 支持免倒计时', /function openConfirm\(title, desc, action, instant\)\{/.test(script) && /if\(instant\)\{[\s\S]{0,120}yes\.disabled = false;/.test(script));
 T('代码里不再用原生 confirm 删角色卡 / 世界书', !/if\(confirm\('确定删除'\(kind==='card'/.test(script));
 
@@ -833,15 +801,6 @@ T('卡片映射到酒馆 v2 字段', /spec:'chara_card_v2', spec_version:'2.0'/.
 T('也能读写酒馆原生世界书（entries）', /if\(j\.entries && typeof j\.entries === 'object'\)\{/.test(script));
 T('取不到像素时给出明确提示', /这张头像来自外部地址，浏览器不允许读取像素/.test(script));
 
-// ---- v0.4.8 教程原地更新 ----
-T('群聊教程含转场角色', /成员列表最上面有一个固定角色「转场」/.test(script) && /只能设「转场风格」和「发言格式」/.test(script));
-T('群聊教程含费用真实统计', /「＋」里的「费用」现在按接口回报的真实 token 用量统计/.test(script));
-T('故事教程含转场角色', /它会第一个回复，用一段场景过渡把剧情接到下一段/.test(script));
-T('私聊教程含开场白', /「智能体」页签里还能写「开场白」/.test(script));
-T('主页教程含续写剧情入口', /「＋」里还有「续写剧情」（在「导入记忆」上面）/.test(script));
-T('主页教程含垃圾桶清理', /顶部的「全部清理」是一次清空整个垃圾桶/.test(script));
-T('主页教程含酒馆 png 导入', /酒馆 png 会自动读出图里嵌的卡片数据/.test(script));
-T('主页教程含导出四格式', /酒馆 png 会把头像画进 400×600 的图里/.test(script));
 
 // ================= v0.4.9 =================
 // ---- 存档可靠性（save 不再静默吞异常）----

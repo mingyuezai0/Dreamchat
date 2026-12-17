@@ -107,6 +107,10 @@ async function t2(){
   const actions = $(d, '.msg[data-id="102"] .msg-actions');
   T('T2 操作栏无 space-between', !!actions && w.getComputedStyle(actions).justifyContent !== 'space-between');
   const count = $(d, '.msg[data-id="102"] .msg-actions .msg-count');
+  ['del','edit','copy','reset'].forEach(function(action){
+    const button = actions.querySelector('[data-act="'+action+'"]');
+    T('T2 图标操作 '+action, button && button.querySelector('svg') && button.getAttribute('aria-label') && !button.textContent);
+  });
   T('T2 字数角标存在', !!count);
   T('T2 字数角标 margin-left:auto', !!count && w.getComputedStyle(count).marginLeft === 'auto');
   T('T2 字数 = 消息字数', !!count && count.textContent === '3字');
@@ -260,31 +264,32 @@ async function t6(){
   $(d, '#btnAbout').click();
   const rows = d.querySelectorAll('#clList .cl-row');
   T('T6 更新日志第一行 = 当前版本', rows.length > 0 && rows[0].textContent.indexOf(APPVER) >= 0);
-  T('T6 更新日志第二行 v0.4.8', rows.length > 1 && rows[1].textContent.indexOf('0.4.8') >= 0);
-  T('T6 更新日志第三行 v0.4.7', rows.length > 2 && rows[2].textContent.indexOf('0.4.7') >= 0);
-  T('T6 更新日志第四行 v0.4.6', rows.length > 3 && rows[3].textContent.indexOf('0.4.6') >= 0);
+  ['0.4.9','0.4.8','0.4.7','0.4.6'].forEach(function(version, i){
+    T('T6 更新日志第 ' + (i+2) + ' 行 v' + version, rows.length > i+1 && rows[i+1].textContent.includes(version));
+  });
   rows[0].click();   // 打开最新一版详情：新增 / 修复 / 优化 三个分类小标题
   const cats = d.querySelectorAll('#logDetail .cl-cat');
   T('T6 更新日志按新增 / 修复 / 优化分组', cats.length === 3 && cats[0].textContent === '新增' && cats[1].textContent === '修复' && cats[2].textContent === '优化');
   T('T6 分类小标题不显示 # 号', d.querySelector('#logDetail').textContent.indexOf('#新增') === -1);
   $(d, '#btnBackLog').click();
-  $(d, '#btnBoard').click();
-  const tuts = d.querySelectorAll('#boardGrid .board-note textarea');
-  T('T6 黑板教程含酒馆结识', [].some.call(tuts, function(ta){ return ta.value.indexOf('酒馆') >= 0 && ta.value.indexOf('结识') >= 0; }));
-  T('T6 黑板教程含导入确认弹窗 + AI 整理', [].some.call(tuts, function(ta){ return ta.value.indexOf('梦语 json 或酒馆 png') >= 0 && ta.value.indexOf('自动判断是否符合本软件格式') >= 0; }));
-  T('T6 黑板教程含字数范围/强制字数', [].some.call(tuts, function(ta){ return ta.value.indexOf('字数范围') >= 0 && ta.value.indexOf('强制字数') >= 0; }));
-  T('T6 黑板教程含记忆合理知晓', [].some.call(tuts, function(ta){ return ta.value.indexOf('没在场、不知情的情节不会被写进记忆') >= 0; }));
-  T('T6 黑板教程含剧情时间线（仅作者可见）', [].some.call(tuts, function(ta){ return ta.value.indexOf('剧情时间线') >= 0 && ta.value.indexOf('只给作者') >= 0; }));
-  T('T6 黑板教程含新建攻略/新建模拟占位', [].some.call(tuts, function(ta){ return ta.value.indexOf('新建攻略') >= 0 && ta.value.indexOf('新建模拟') >= 0; }));
-  T('T6 黑板教程含关键词自主成长', [].some.call(tuts, function(ta){ return ta.value.indexOf('自主新增「关键词」') >= 0 || ta.value.indexOf('自主给「关键词」成长') >= 0 || ta.value.indexOf('自主成长「关键词」') >= 0; }));
-  T('T6 黑板教程含垃圾桶恢复', [].some.call(tuts, function(ta){ return ta.value.indexOf('垃圾桶') >= 0 && ta.value.indexOf('恢复') >= 0 && ta.value.indexOf('30 个') >= 0; }));
-  T('T6 黑板教程含导出选格式', [].some.call(tuts, function(ta){ return ta.value.indexOf('导出') >= 0 && ta.value.indexOf('梦语 json') >= 0; }));
-  T('T6 黑板教程含头像裁剪', [].some.call(tuts, function(ta){ return ta.value.indexOf('裁剪') >= 0 && ta.value.indexOf('查看原图') >= 0; }));
-  T('T6 黑板教程含关于链接确认', [].some.call(tuts, function(ta){ return ta.value.indexOf('先弹窗确认') >= 0; }));
-  T('T6 黑板教程含对话温度与思考等级', [].some.call(tuts, function(ta){ return ta.value.indexOf('对话温度') >= 0 && ta.value.indexOf('思考等级') >= 0 && ta.value.indexOf('Medium / High / Max') >= 0; }));
-  T('T6 黑板教程含续写生成温度', [].some.call(tuts, function(ta){ return ta.value.indexOf('生成温度') >= 0 && ta.value.indexOf('默认 0.7') >= 0; }));
-  T('T6 黑板教程含收集世界书', [].some.call(tuts, function(ta){ return ta.value.indexOf('收集世界书') >= 0; }));
-  T('T6 黑板教程故事头像措辞为书本图标', [].some.call(tuts, function(ta){ return ta.value.indexOf('（书本图标）') >= 0; }));
+  const note = JSON.stringify([{id:23, text:'我的旧便签 <保留原文>'}]);
+  w.localStorage.ds_board = note;
+  $(d, '#btnDocs').click();
+  T('T6 文档取代黑板', !$(d, '#btnBoard') && !$(d, '#docsView').classList.contains('hidden'));
+  T('T6 入门说明模型识别', $(d, '#docsArticle').textContent.includes('自动识别可用模型'));
+  T('T6 右侧本页目录与标题匹配', d.querySelectorAll('#docsToc button').length === d.querySelectorAll('#docsArticle h2').length);
+  $(d, '#docsArticle .next-page').click();
+  T('T6 下一页打开模型与界面', $(d, '#docsArticle h1').textContent === '模型与界面');
+  $(d, '#docsMenu').click();
+  T('T6 手机目录展开', $(d, '#docsMenu').getAttribute('aria-expanded') === 'true');
+  const pages = Array.from(d.querySelectorAll('#docsNav button'));
+  pages.forEach(function(button){
+    button.click();
+    T('T6 文档页可打开 '+button.textContent,$(d, '#docsArticle h1').textContent === button.textContent && !!$(d,'#docsArticle h2'));
+  });
+  T('T6 原便签只读展示，内容未变', $(d, '#docsArticle').textContent.includes('我的旧便签 <保留原文>') && w.localStorage.ds_board === note);
+  $(d, '#docsBack').click();
+  T('T6 从文档返回会话', !$(d, '#convView').classList.contains('hidden'));
 }
 
 /* ================= T7 Req5 世界书导入弹窗 + 提取/模仿弹窗 ================= */
@@ -528,7 +533,7 @@ async function t10(){
   T('T10 body.dm 已切换', d.body.classList.contains('dm'));
   T('T10 私聊隐藏 chip-row', w.getComputedStyle($(d, '.chip-row')).display === 'none');
   T('T10 headerSub 显示智能体名', $(d, '#headerSub').textContent === dmCv.chars[0].name);
-  T('T10 设置按钮文案私聊设置', $(d, '#btnGroupSettings').textContent === '私聊设置');
+  T('T10 私聊设置为带名称的图标', $(d, '#btnGroupSettings').getAttribute('aria-label') === '私聊设置' && !!$(d,'#btnGroupSettings svg') && !$(d,'#btnGroupSettings').textContent);
   T('T10 FAB 关系隐藏、附件显示', $(d, '#fabMenu [data-act="rel"]').style.display === 'none' && $(d, '#fabMenu [data-act="attach"]').style.display !== 'none');
   T('T10 私聊提示文字不含多人回复', $(d, '#inputHint').textContent.indexOf('多人回复') === -1);
 
@@ -1881,6 +1886,171 @@ async function t32(){
   T('T32 缺时间戳的 usage 不会算错（结构体完好）', M.deflateStore(new Uint8Array([1,2,3]))[0] === 0x78);
 }
 
+/* 早期版本把角色和消息分开保存。模拟配额不足，再从相同的存档重试。 */
+function t33(){
+  const chars = JSON.stringify([{id:7, name:'旧角色', memory:'约好看日落'}]);
+  const history = JSON.stringify([{id:8, speakerId:7, speaker:'旧角色', text:'黄昏见。', status:'done'}]);
+  const failed = boot(function(w){
+    w.localStorage.ds_chars = chars;
+    w.localStorage.ds_history = history;
+    w.localStorage.ds_board_tut = '25';
+    const write = w.Storage.prototype.setItem;
+    w.Storage.prototype.setItem = function(key, value){
+      if(key === 'ds_convs') throw new w.DOMException('quota', 'QuotaExceededError');
+      write.call(this, key, value);
+    };
+    w.console.error = function(){};
+  });
+  const snapshot = Object.assign({}, failed.window.localStorage);
+  T('T33 写入失败，原记录仍可重试', snapshot.ds_chars === chars && snapshot.ds_history === history && !snapshot.ds_convs);
+  T('T33 配额不足有可见反馈', failed.window.document.querySelector('#toast').textContent.includes('存档失败'));
+  failed.window.close();
+  const migrated = boot(function(w){ Object.assign(w.localStorage, snapshot); });
+  const w = migrated.window;
+  const cv = getConv(w);
+  T('T33 教程已读也会持久化旧存档', cv && firstReal(cv).memory === '约好看日落' && cv.history[0].text === '黄昏见。');
+  T('T33 迁移成功后清理旧键', !w.localStorage.ds_chars && !w.localStorage.ds_history);
+  w.close();
+}
+
+/* 私聊智能体头像和会话头像使用两个独立的选择器。 */
+function t34(){
+  const dom = boot(function(w){ w.localStorage.ds_settings = settingsJson(); });
+  const w = dom.window, d = w.document;
+  $(d, '#newConvMenu [data-act="dm"]').click();
+  $(d, '#btnGroupSettings').click();
+  $(d, '#dmEmojiGrid [data-idx="4"]').click();
+  $(d, '#gsTabs [data-tab="world"]').click();
+  $(d, '#gsAvTabs [data-tab="upload"]').click();
+  T('T34 切换会话头像上传保留智能体选择状态', !$(d, '#dmEmojiGrid').parentNode.classList.contains('hidden'));
+  $(d, '#gsAvTabs [data-tab="emoji"]').click();
+  $(d, '#gsEmojiGrid [data-idx="9"]').click();
+  $(d, '#gsSave').click();
+  const dm = allConvs(w).find(cv => cv.mode === 'dm');
+  T('T34 分别保存会话和智能体头像', dm.avatar.value !== dm.chars[0].avatar.value);
+  $(d, '#btnGroupSettings').click();
+  T('T34 两个头像选中状态准确恢复', $(d, '#dmEmojiGrid .selected').dataset.idx === '4' && $(d, '#gsEmojiGrid .selected').dataset.idx === '9');
+  w.close();
+}
+
+async function t35(){
+  const dom = boot(function(w){
+    const cv = seedConv();
+    cv.model = '旧版未启用的单独模型';
+    w.localStorage.ds_convs = JSON.stringify([cv]);
+    w.localStorage.ds_settings = settingsJson();
+  });
+  const w = dom.window, d = w.document;
+  $(d,'#btnSettings').click();
+  const trigger = $(d,'#settingsModal .discover');
+  const choices = $(d,'#settingsModal .model-picker select');
+  const model = $(d,'#stModelText');
+  jsonQueue.push({data:[{id:'alpha'},{id:'beta'},{id:'alpha'},{}]});
+  trigger.click();
+  await tick(2);
+  T('T35 全局模型识别使用基础地址', fetchLog[0].url === 'https://api.deepseek.com/v1/models');
+  T('T35 去重并保留手填值', choices.options.length === 3 && model.value === 'deepseek-v4-flash');
+  choices.value = 'alpha';
+  choices.dispatchEvent(new w.Event('change'));
+  $(d,'#stSave').click();
+  T('T35 保存模型', JSON.parse(w.localStorage.ds_settings).model === 'alpha');
+  $(d,'#btnGroupSettings').click();
+  $(d,'#gsTabs [data-tab=api]').click();
+  const detect = $(d,'#groupSettingsModal .discover');
+  const models = $(d,'#groupSettingsModal .model-picker select');
+  const address = $(d,'#gsApiBase');
+  address.value = 'https://other.test/v1';
+  jsonQueue.push({data:[{id:'beta'}]});
+  detect.click();
+  await tick(2);
+  T('T35 无单独 Key 时只查询全局接口', fetchLog[1].url === 'https://api.deepseek.com/v1/models');
+  models.value = 'beta';
+  models.dispatchEvent(new w.Event('change'));
+  $(d,'#gsSave').click();
+  T('T35 会话模型可单独选择', getConv(w).model === 'beta' && getConv(w).useGlobalKeyModel);
+  $(d,'#btnGroupSettings').click();
+  $(d,'#gsTabs [data-tab=api]').click();
+  $(d,'#gsApiKey').value = 'dummy';
+  jsonQueue.push({data:[{id:'stale'}]});
+  detect.click();
+  address.value = 'https://other.test/v2';
+  address.dispatchEvent(new w.Event('input'));
+  await tick(2);
+  T('T35 过期响应无法覆盖新表单', models.hidden && !models.options.length && !detect.disabled);
+  jsonQueue.push({data:[]});
+  detect.click();
+  await tick(2);
+  T('T35 单独地址查询，空列表可手填', fetchLog[3].url === 'https://other.test/v2/models' && models.hidden && $(d,'#gsModel').value === 'beta');
+  const help = $(d,'#groupSettingsModal .help-toggle[aria-label^="开场白"]');
+  const list = help.parentElement.nextElementSibling;
+  T('T35 开场白说明默认折叠', list.hidden && list.textContent.includes('重发开场白'));
+  help.click();
+  T('T35 展开开场白说明', !list.hidden && help.getAttribute('aria-expanded') === 'true');
+  $(d,'#gsClose').click();
+  T('T35 关闭设置复位提示', list.hidden && models.hidden);
+  w.close();
+}
+
+/* 重启后用实际发出的聊天请求核对模型选择，不只检查表单。 */
+async function t36(){
+  for(const mode of ['chat','story','dm']){
+    const dom = boot(function(w){
+      const cv = seedConv();
+      cv.mode = mode;
+      cv.model = 'legacy-unused';
+      w.localStorage.ds_settings = settingsJson();
+      w.localStorage.ds_convs = JSON.stringify([cv]);
+    });
+    const w = dom.window, d = w.document;
+    $(d,'#btnGroupSettings').click();
+    $(d,'#gsTabs [data-tab=api]').click();
+    const model = 'choice-' + mode;
+    jsonQueue.push({data:[{id:model}]});
+    $(d,'#groupSettingsModal .discover').click();
+    await tick(2);
+    const select = $(d,'#groupSettingsModal .model-picker select');
+    select.value = model;
+    select.dispatchEvent(new w.Event('change'));
+    $(d,'#gsSave').click();
+    const snapshot = Object.assign({},w.localStorage);
+    w.close();
+    const restored = boot(win=>Object.assign(win.localStorage,snapshot)).window;
+    const doc = restored.document;
+    async function send(){
+      const start = fetchLog.length;
+      streamQueue.push(['data: {"choices":[{"delta":{"content":"好。"}}]}\n\ndata: [DONE]\n\n']);
+      $(doc,'#input').value = '@小智 你好';
+      $(doc,'#btnSend').click();
+      await tick();
+      return fetchLog.slice(start).find(req=>req.body.stream);
+    }
+    const chosen = await send();
+    T('T36 '+mode+' 重启后使用所选模型与全局接口', chosen && chosen.body.model === model && chosen.url === 'https://api.deepseek.com/v1/chat/completions');
+    const tools = Array.from(doc.querySelectorAll('.msg.user .msg-tool'));
+    T('T36 '+mode+' 消息操作仅显示图标且有可访问名称', tools.length === 4 && tools.every(b=>b.querySelector('svg') && !b.textContent.trim() && b.getAttribute('aria-label')));
+    $(doc,'#btnGroupSettings').click();
+    $(doc,'#gsTabs [data-tab=api]').click();
+    $(doc,'#gsModel').value = '';
+    $(doc,'#gsSave').click();
+    const inherited = await send();
+    T('T36 '+mode+' 清空后恢复全局模型', inherited && inherited.body.model === 'deepseek-v4-flash' && !getConv(restored).useGlobalKeyModel);
+    restored.close();
+  }
+}
+
+/* 启动脚本必须在主应用与存档初始化之前设置主题。 */
+function t37(){
+  const early = html.split('</head>')[0].match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
+  for(const theme of ['default','dark','scroll','unknown']){
+    const {window:w} = new JSDOM('<html></html>',{url:'https://localhost/',runScripts:'outside-only'});
+    w.localStorage.ds_settings = JSON.stringify({theme});
+    w.eval(early);
+    const expected = ['dark','scroll'].includes(theme) ? theme : undefined;
+    T('T37 首帧主题 '+theme, w.document.documentElement.dataset.theme === expected);
+    w.close();
+  }
+}
+
 (async function main(){
   await t1();
   await t2();
@@ -1914,6 +2084,11 @@ async function t32(){
   await t30();
   await t31();
   await t32();
+  t33();
+  t34();
+  await t35();
+  await t36();
+  t37();
   console.log('\ntest18: ' + pass + ' pass / ' + fail + ' fail');
   process.exit(fail ? 1 : 0);
 })();

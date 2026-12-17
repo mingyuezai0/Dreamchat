@@ -49,11 +49,11 @@ const metrics = {
 };
 
 const appVer = (html.match(/var APP_VERSION = '([\d.]+)'/) || [])[1];
-const tutVer = (html.match(/var BOARD_TUT_VERSION = (\d+)/) || [])[1];
+const tutVer = (html.match(/var DOCS_VERSION = (\d+)/) || [])[1];
 const clCount = (script.match(/\n\s*\{ v:'\d/g) || []).length;
 
 console.log('=== 梦语 index.html 统计 ===');
-console.log('版本: v' + appVer + '   教程版本: ' + tutVer + '   CHANGELOG 条目: ' + clCount);
+console.log('版本: v' + appVer + '   文档版本: ' + tutVer + '   CHANGELOG 条目: ' + clCount);
 Object.keys(metrics).forEach(function(k){
   console.log('  ' + k.padEnd(16, ' ') + ': ' + metrics[k]);
 });
@@ -64,7 +64,7 @@ if(process.argv.includes('--print')) process.exit(0);
 const pad = function(n){ return String(n); };
 let md = '# 代码地图（自动生成，勿手改）\n\n';
 md += '> 由 `node tools/stats.js` 生成。修改 `index.html` 后重跑即可，别手写行号。\n';
-md += '> 版本 v' + appVer + ' / 教程版本 ' + tutVer + ' / CHANGELOG ' + clCount + ' 条\n\n';
+md += '> 版本 v' + appVer + ' / 文档版本 ' + tutVer + ' / CHANGELOG ' + clCount + ' 条\n\n';
 md += '## 规模\n\n| 项 | 值 |\n|---|---|\n';
 Object.keys(metrics).forEach(function(k){ md += '| ' + k + ' | ' + metrics[k] + ' |\n'; });
 md += '\n## 函数索引（' + fns.length + ' 个，按行号排序）\n\n';
