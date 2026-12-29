@@ -41,7 +41,7 @@ try {
         if ($LASTEXITCODE -or !$badging) {throw 'Android metadata check failed'}
         $manifest=$badging[0]
         Write-Output $manifest
-        if($manifest -notmatch "name='com\.mingyuezai0\.dreamchat' versionCode='(\d+)' versionName='$([regex]::Escape($ver))'" -or [int]$Matches[1] -le 22){
+        if($manifest -notmatch "name='com\.mingyuezai0\.dreamchat' versionCode='(\d+)' versionName='$([regex]::Escape($ver))'" -or [int]$Matches[1] -le 23){
             throw 'Unexpected Android package metadata'
         }
         Copy-Item -LiteralPath $apk.FullName -Destination $dest -Force

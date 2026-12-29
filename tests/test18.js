@@ -1114,6 +1114,7 @@ async function t19(){
   // ---- 1. 导出弹窗：三种格式 ----
   const dl = [];
   w.URL.createObjectURL = function(b){ dl.push(b); return 'blob:mock'; };
+  d.addEventListener('click', e=>{ if(e.target.download) e.preventDefault(); });
   $(d, '#btnCards').click();
   d.querySelector('#cardGrid .lib-card [data-act="export"]').click();
   T('T19 导出弹窗打开', !$(d, '#exportModal').classList.contains('hidden'));
@@ -1129,19 +1130,19 @@ async function t19(){
   T('T19 选 md 后弹窗关闭', $(d, '#exportModal').classList.contains('hidden'));
   T('T19 选 md 生成下载', dl.length === 1);
   T('T19 md 导出为纯文本（text/plain）', dl[0].type === 'text/plain;charset=utf-8');
-  T('T19 选 md 提示已导出', $(d, '#toast .toast-txt').textContent.indexOf('md') >= 0);
+  T('T19 选 md 提醒确认下载', $(d, '#toast .toast-txt').textContent.includes('.md') && $(d, '#toast .toast-txt').textContent.includes('确认'));
 
   d.querySelector('#cardGrid .lib-card [data-act="export"]').click();
   $(d, '#btnExportTxt').click();
   T('T19 选 txt 生成下载', dl.length === 2);
   T('T19 txt 导出也是纯文本', dl[1].type === 'text/plain;charset=utf-8');
-  T('T19 选 txt 提示已导出', $(d, '#toast .toast-txt').textContent.indexOf('txt') >= 0);
+  T('T19 选 txt 提醒确认下载', $(d, '#toast .toast-txt').textContent.includes('.txt') && $(d, '#toast .toast-txt').textContent.includes('确认'));
 
   // json 分支走原备份导出（application/json 完整备份，含头像）
   d.querySelector('#cardGrid .lib-card [data-act="export"]').click();
   $(d, '#btnExportJson').click();
   T('T19 选梦语 json 后弹窗关闭', $(d, '#exportModal').classList.contains('hidden'));
-  T('T19 选梦语 json 提示已导出', $(d, '#toast .toast-txt').textContent.indexOf('json') >= 0);
+  T('T19 选梦语 json 提醒确认下载', $(d, '#toast .toast-txt').textContent.includes('.json') && $(d, '#toast .toast-txt').textContent.includes('确认'));
   T('T19 梦语 json 走完整备份（application/json）', dl.length === 3 && dl[2].type === 'application/json');
 
   // 世界书导出同样弹窗
@@ -2151,6 +2152,65 @@ function t39(){
   w.close();
 }
 
+async function t40(){
+  const calls=[];
+  let complete, downloads=0;
+  const w=boot(win=>{
+    const cv=seedConv();
+    cv.name='星河:码头'; cv.apiKey='private-test-key'; cv.chars[0].memory='明天见🌙';
+    cv.history=[{id:12,speakerId:'user',text:'车站见',status:'done'}];
+    win.localStorage.ds_convs=JSON.stringify([cv]);
+    win.localStorage.ds_cards=JSON.stringify([{id:14,name:'小苏',persona:'向导'}]);
+    win.Capacitor={getPlatform:()=>'android', Plugins:{FileExport:{save:opts=>{
+      calls.push(opts);
+      return new Promise(resolve=>{complete=resolve;});
+    }}}};
+    win.URL.createObjectURL=()=>{downloads++; return 'blob:test';};
+  }).window;
+  const d=w.document, btn=$(d,'#gsExport'), message=()=>$(d,'#gsTransferMsg').textContent;
+  $(d,'.conv-item').click(); $(d,'#btnGroupSettings').click(); $(d,'#gsTabs [data-tab=transfer]').click();
+  btn.click(); btn.click();
+  T('T40 安卓只请求一次保存并等待回执',calls.length===1 && btn.disabled && !/已保存|已导出/.test(message()));
+  const backup=JSON.parse(calls[0].data);
+  T('T40 文件名、历史、角色记忆正确',calls[0].name==='梦语-记忆-星河_码头.json' && backup.__mengyu_backup__ && backup.conv.history[0].text==='车站见' && firstReal(backup.conv).memory==='明天见🌙');
+  T('T40 会话密钥只留在原存档',!calls[0].data.includes('private-test-key') && getConv(w).apiKey==='private-test-key');
+  complete({cancelled:true}); await tick(1);
+  T('T40 取消不显示成功且可以重试',!btn.disabled && message().includes('取消') && !/已保存|已导出/.test(message()));
+  btn.click(); complete({saved:true,name:'新名称 (1).json'}); await tick(1);
+  T('T40 使用系统返回的最终名称',message().includes('已保存') && message().includes('新名称 (1).json'));
+  const plugin=w.Capacitor.Plugins.FileExport;
+  plugin.save=async()=>{throw Error('写入失败');};
+  btn.click(); await tick(1);
+  T('T40 写入失败清除先前成功消息',message().includes('写入失败') && !message().includes('已保存') && !btn.disabled);
+  plugin.save=async()=>({}); btn.click(); await tick(1);
+  T('T40 缺少回执不算成功',message().includes('失败'));
+  delete w.Capacitor.Plugins.FileExport; btn.click(); await tick(1);
+  T('T40 安卓插件缺失时禁止降级为无效下载',message().includes('更新') && downloads===0);
+  w.Capacitor.Plugins.FileExport=plugin;
+  plugin.save=async opts=>{calls.push(opts); return {cancelled:true};};
+  $(d,'#gsSave').click(); $(d,'#btnCards').click(); $(d,'#cardGrid [data-act=export]').click(); $(d,'#btnExportJson').click();
+  await tick(1);
+  T('T40 角色卡也走原生保存且支持取消',calls.at(-1).name==='梦语-角色卡-小苏.json' && JSON.parse(calls.at(-1).data).__mengyu_card__ && $(d,'#toast .toast-txt').textContent.includes('取消'));
+  delete w.Capacitor;
+  $(d,'#btnGroupSettings').click(); $(d,'#gsTabs [data-tab=transfer]').click();
+  let close, written;
+  w.showSaveFilePicker=async opts=>({name:opts.suggestedName,createWritable:async()=>({
+    write:async blob=>{written=blob;},close:()=>new Promise(resolve=>{close=resolve;})
+  })});
+  btn.click(); await tick(1);
+  T('T40 网页等待文件关闭后才报告成功',btn.disabled && written.type==='application/json' && !message().includes('已保存'));
+  close(); await tick(1);
+  T('T40 网页保存后显示文件名',!btn.disabled && message().includes('星河_码头.json'));
+  w.showSaveFilePicker=async()=>{throw new w.DOMException('cancel','AbortError');};
+  btn.click(); await tick(1);
+  T('T40 网页取消不会再触发下载',message().includes('取消') && downloads===0);
+  delete w.showSaveFilePicker;
+  d.addEventListener('click', e=>{ if(e.target.download) e.preventDefault(); });
+  btn.click();
+  T('T40 旧浏览器发起下载不冒充保存成功',downloads===1 && message().includes('确认') && !/已保存|已导出/.test(message()));
+  w.close();
+}
+
 (async function main(){
   await t1();
   await t2();
@@ -2191,6 +2251,7 @@ function t39(){
   t37();
   await t38();
   t39();
+  await t40();
   console.log('\ntest18: ' + pass + ' pass / ' + fail + ' fail');
   process.exit(fail ? 1 : 0);
 })();

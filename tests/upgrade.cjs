@@ -5,19 +5,23 @@ const path=require('node:path');
 const {JSDOM}=require('jsdom');
 const oldPath=process.argv[2]||path.join(__dirname,'../.work/old.html');
 const old=fs.readFileSync(oldPath,'utf8').replace(/\r\n/g,'\n');
-const next=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const next=fs.readFileSync(process.argv[3]||path.join(__dirname,'../index.html'),'utf8');
 const css=s=>s.match(/<style>([\s\S]*?)<\/style>/)[1];
 // v0.5.2 intentionally changes tavern and settings controls only.
 const unchanged=css=>css.split('\n').filter(line=>line.trim() && !line.includes('tavern-derive-row select') && !line.includes('#settingsView [data-pane=model]'));
 const latest=new Set(unchanged(css(next)));
 for(const rule of unchanged(css(old)))assert.ok(latest.has(rule),'Lost existing style: '+rule);
 assert.match(old,/APP_VERSION = '0\.5\.1'/);
-function boot(html,storage){
+function boot(html,storage,android){
   const w=new JSDOM(html,{url:'https://localhost/',runScripts:'outside-only',pretendToBeVisual:true}).window;
   Object.assign(w,{TextDecoder,TextEncoder,fetch:()=>{throw Error('Unexpected request');},
     matchMedia:()=>({matches:false,addEventListener(){}}),IntersectionObserver:class {observe(){} disconnect(){}},
     alert:message=>{throw Error(message);}});
   Object.assign(w.localStorage,storage);
+  if(android){
+    w.innerWidth=390;
+    w.Capacitor={getPlatform:()=> 'android',isNativePlatform:()=>true,Plugins:android};
+  }
   w.Date.now=()=>1798516800000;
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   w.eval(script.replace('\nload();','\nwindow.test={buildMessages,replyTargets,memoryCtxFor,restoreTrash,importBackup,save,convs:()=>convs};\nload();'));
@@ -104,6 +108,46 @@ assert.equal(invalid.localStorage.ds_cards,'{unfinished');
 invalid.close();
 
 (async()=>{
+  // Start with 0.5.1 storage, without calling its broken export. Reopen twice
+  // and hand the exact data sent to the native save dialog to a fresh reader.
+  const original=boot(old,{...seed,ds_convs:JSON.stringify([big,conversation(300,'dm')])},{});
+  original.test.save();
+  const previous=snapshot(original);
+  original.close();
+  const update=boot(next,previous,{});
+  const stored=snapshot(update);
+  update.close();
+  const carried=JSON.parse(previous.ds_convs);
+  carried[0].mode='story';
+  // 0.5.1 assigns this default to a new transition on its second launch.
+  carried[0].chars.find(c=>c.isTrans).lastMemAt ??= 0;
+  assert.deepEqual(JSON.parse(stored.ds_convs),carried);
+  for(const k of Object.keys(previous)) if(k!=='ds_convs') assert.equal(stored[k],previous[k],k);
+  let saved;
+  const android=boot(next,stored,{FileExport:{save:async file=>{
+    saved=file;
+    return {saved:true,name:'改名.json'};
+  }}});
+  assert.deepEqual(snapshot(android),stored);
+  for(const selector of ['.conv-item[data-id="130"]','#btnGroupSettings','#gsTabs [data-tab=transfer]','#gsExport']){
+    android.document.querySelector(selector).click();
+  }
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(saved.name,'梦语-记忆-旧档 130.json');
+  assert.ok(android.document.getElementById('gsTransferMsg').textContent.includes('改名.json'));
+  assert.deepEqual(snapshot(android),stored);
+  android.close();
+  delete carried[0].apiKey;
+  assert.deepEqual(JSON.parse(saved.data).conv,carried[0]);
+  const fresh=boot(next,{ds_convs:'[]'},{});
+  fresh.test.importBackup(new fresh.File([saved.data],'改名.json',{type:'application/json'}));
+  for(let i=0;i<100 && !fresh.test.convs().length;i++)await new Promise(r=>setTimeout(r,10));
+  const recovered=copy(fresh.test.convs()[0]);
+  for(const key of ['name','history','worldMem','summary','chars','worldKeywords','custom']) assert.deepEqual(recovered[key],carried[0][key],key);
+  assert.equal(recovered.apiKey,'');
+  fresh.close();
+  console.log('PASS Android page: 0.5.1 storage -> update -> restart -> native save request -> fresh import');
+
   const win=boot(next,{ds_convs:'[]'});
   const backup=conversation(700,'chat');
   delete backup.apiKey;

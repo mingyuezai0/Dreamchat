@@ -20,6 +20,7 @@ var APP_VERSION = '0.5.2';   // 当前版本：每次更新 +0.0.1，逢十进�
 var CHANGELOG = [            // 更新日志（v 最新在前，每次更新往列表头部加一条）
   { v:'0.5.2', date:'2026-12-29', title:'群聊与故事合并 · Rust 核心重构', items:[
     '#修复',
+    '安卓版可从 v0.5.1 直接覆盖更新并沿用存档。修复提示已导出却找不到文件的问题，导出记忆、角色卡和世界书时可选择文件夹和文件名，写入完成后才提示成功。',
     '全局设置的输入框跟随主题，酒馆可直接在应用内选择角色卡和世界书。',
     '#优化',
     '新建会话不再预设 AI 成员。可从设置添加角色或导入角色卡。',
@@ -527,7 +528,7 @@ var guidePages = [
   { group:'创作与资料', title:'记忆与备份', intro:'角色记忆影响角色知道什么。时间线与总结只给作者查看。', sections:[
     ['角色记忆和关键词','开启成员自动记忆后，角色会提炼亲身经历或剧情中合理知晓的事，并可能自主新增关键词。角色没有在场、没有获知的事，不应写进它的记忆。可在角色编辑页手动校对。','把地点、关系、身份或事件设为关键词，添加详细说明。被提及时，AI 会结合剧情判断如何回应。'],
     ['总结与上下文','点右上角的图标和百分比进入总结。压缩只让最近 8 条进入后续上下文，不删除聊天记录。上滑可加载早期消息，也可以搜索和导出全文。可选同步压缩角色记忆。','上下文长度在全局模型配置或会话 API 中填写，支持 128k、1m 等单位。自动总结可按占用比例触发。剧情时间线在「世界观」中查看和修订。'],
-    ['迁移到新设备','打开会话齿轮，进入「记忆转移」，导出备份文件。在另一台设备的会话列表点「＋」选择「导入记忆」。导入会创建独立会话，请在新设备另行配置 API Key。'],
+    ['迁移到新设备','打开会话齿轮，进入「记忆转移」，点「导出备份文件」。在安卓系统的保存窗口选好文件夹，保留 .json 后缀并点「保存」。确认文件已保存后，在新设备的会话列表点「＋ → 导入记忆」。导入会创建独立会话，请另行配置 API Key。'],
     ['误删后恢复','垃圾桶保留最近删除的 30 个会话、角色卡或世界书。点「恢复」放回原处。「全部清理」会永久清空垃圾桶。单条消息删除和清空记录无法从这里恢复。']
   ]},
   { group:'帮助', title:'常见问题', intro:'按遇到的情况排查。', sections:[
@@ -3038,18 +3039,11 @@ $('gsDelConv').addEventListener('click', function(){
 function exportBackup(){
   var cv = current();
   if(!cv) return;
-  var data=core('backup',{conv:cv,now:new Date().toISOString()});
-  var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  var fname = (cv.name || '群聊').replace(/[\\/:*?"<>|]/g, '_').slice(0, 20);
-  a.href = url;
-  a.download = '梦语-记忆-' + fname + '.json';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
-  $('gsTransferMsg').textContent = '已导出「' + cv.name + '」的备份文件：' + a.download;
+  try{
+    var data = core('backup',{conv:cv,now:new Date().toISOString()});
+    var fname = Array.from(safeFileName(cv.name || '群聊')).slice(0,20).join('');
+    saveExport('梦语-记忆-' + fname + '.json', JSON.stringify(data), 'application/json', cv);
+  }catch(e){ $('gsTransferMsg').textContent = '生成备份失败，未保存文件。'; }
 }
 function importBackup(file){
   var reader = new FileReader();
@@ -3645,23 +3639,79 @@ function showDocs(){
 $('docsBack').addEventListener('click',function(){ showPanelView('conv'); });
 $('docsMenu').addEventListener('click',function(){ toggleDocsNav(!$('docsView').classList.contains('menu-open')); });
 
-function downloadFile(name, obj){
-  var blob = new Blob([JSON.stringify(obj)], { type:'application/json' });
+// 普通下载没有写入回执，只能提示用户查看下载列表。
+function requestDownload(name, blob){
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url;
   a.download = name;
   document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+  try{ a.click(); }
+  finally{
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+  }
+}
+var savingExport = false;
+async function saveExport(name, data, type, conv){
+  function report(message){
+    if(conv && current() === conv && !$('groupSettingsModal').classList.contains('hidden')){
+      $('gsTransferMsg').textContent = message;
+    }else showToast(message);
+  }
+  if(savingExport){ showToast('请先完成上一次导出。'); return; }
+  savingExport = true;
+  if(conv){
+    $('gsExport').disabled = true;
+    report('请选择保存位置，完成前请勿关闭应用。');
+  }
+  var native = isNativeApp();
+  try{
+    var savedName;
+    if(native){
+      var plugins = window.Capacitor.Plugins;
+      if(!plugins || !plugins.FileExport || typeof plugins.FileExport.save !== 'function'){
+        report('无法打开保存窗口，请先更新安卓版梦语。');
+        return;
+      }
+      var result = await plugins.FileExport.save({name:name, data:type === 'image/png' ? bytesToBase64(data) : data});
+      if(result && result.cancelled){ report('已取消导出，未保存文件。'); return; }
+      if(!result || result.saved !== true) throw Error('未确认写入，请检查所选文件夹。');
+      savedName = result.name;
+    }else if(typeof window.showSaveFilePicker === 'function'){
+      var handle = await window.showSaveFilePicker({suggestedName:name});
+      var stream = await handle.createWritable();
+      try{
+        await stream.write(new Blob([data], {type:type}));
+        await stream.close();
+      }catch(e){
+        try{ await stream.abort(); }catch(ignored){}
+        throw e;
+      }
+      savedName = handle.name;
+    }else{
+      requestDownload(name, new Blob([data], {type:type}));
+      report('已请求下载「' + name + '」，请在下载列表中确认。');
+      return;
+    }
+    report(savedName ? '已保存到所选位置：' + savedName : '文件已保存到所选位置。');
+  }catch(e){
+    if(e && e.name === 'AbortError') report('已取消导出，未保存文件。');
+    else report('导出失败。' + (native && e && e.message ? e.message : '请检查剩余空间或改选其他文件夹后重试。'));
+  }finally{
+    savingExport = false;
+    if(conv) $('gsExport').disabled = false;
+  }
+}
+function downloadFile(name, obj){
+  saveExport(name, JSON.stringify(obj), 'application/json');
 }
 function exportCard(card){
-  downloadFile('梦语-角色卡-' + (card.name||'未命名').replace(/[\\/:*?"<>|]/g,'_') + '.json',
+  downloadFile('梦语-角色卡-' + safeFileName(card.name) + '.json',
     { __mengyu_card__:true, version:1, app:'梦语', card: JSON.parse(JSON.stringify(card)) });
 }
 function exportWorld(w){
-  downloadFile('梦语-世界书-' + (w.name||'未命名').replace(/[\\/:*?"<>|]/g,'_') + '.json',
+  downloadFile('梦语-世界书-' + safeFileName(w.name) + '.json',
     { __mengyu_world__:true, version:1, app:'梦语', world: JSON.parse(JSON.stringify(w)) });
 }
 /* ---------- 导出角色卡 / 世界书：先选文件格式（md / markdown / 梦语 json） ---------- */
@@ -3685,25 +3735,7 @@ function libMarkdown(kind, item){
     '## 关键词\n' + kwText(item.keywords) + '\n';
 }
 function downloadText(name, text){
-  var blob = new Blob([text], { type:'text/plain;charset=utf-8' });
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
-}
-function downloadBlob(name, blob){
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+  saveExport(name, text, 'text/plain;charset=utf-8');
 }
 
 /* ================= 酒馆 PNG 角色卡 / 世界书（读写都自己实现，不依赖任何库） ================= */
@@ -3981,10 +4013,8 @@ function exportLibPng(kind, item){
     var png;
     try{ png = pngEncode(W, H, data, [{ keyword:'chara', text:b64 }]); }
     catch(e){ showToast('生成 png 失败：' + e.message); closeExportModal(); return; }
-    downloadBlob('梦语-' + (kind === 'card' ? '角色卡' : '世界书') + '-' + safeFileName(item.name) + '.png',
-      new Blob([png], { type:'image/png' }));
     closeExportModal();
-    showToast('已导出酒馆 png（头像已画进图片，卡片数据也嵌在里面）');
+    saveExport('梦语-' + (kind === 'card' ? '角色卡' : '世界书') + '-' + safeFileName(item.name) + '.png', png, 'image/png');
   };
   avatarImageSource(item.avatar, function(src){
     if(!src){ drawEmojiAvatar(g, item.avatar, W, H); return done(); }
@@ -4011,13 +4041,11 @@ function doExport(ext){
   if(ext === 'json'){
     if(kind === 'card') exportCard(item); else exportWorld(item);
     closeExportModal();
-    showToast('已导出「' + (safeText(item.name) || '未命名') + '」（json）');
     return;
   }
   if(ext === 'png'){ exportLibPng(kind, item); return; }   // 自己负责关弹窗与提示
   downloadText(base + '.' + ext, libMarkdown(kind, item));
   closeExportModal();
-  showToast('已导出「' + (safeText(item.name) || '未命名') + '」（' + ext + '）');
 }
 $('btnExportMd').addEventListener('click', function(){ doExport('md'); });
 $('btnExportTxt').addEventListener('click', function(){ doExport('txt'); });
@@ -4880,7 +4908,7 @@ function openGroupSettings(tab){
     $('dmAutoMem').checked = !!cv.autoMemory;
     updateDmPreview();
   }
-  $('gsTransferMsg').textContent = '';
+  $('gsTransferMsg').textContent = isNativeApp() ? '导出时可选择文件夹和文件名，请保留 .json 后缀。' : '';
   updateGsPreview();
   setGsMainTab(tab || (isDm ? 'agent' : 'members'));
   renderGroupMembers();

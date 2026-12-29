@@ -22,7 +22,7 @@
 | 平台 | 下载 | 使用方法 |
 | --- | --- | --- |
 | Windows x64 | [**便携版 EXE**](https://github.com/mingyuezai0/Dreamchat/releases/download/v0.5.2/dreamchat-portable-0.5.2.exe) · 89.1 MiB | 关闭旧版，双击运行，无需安装。 |
-| Android 7.0 及以上 | [**安卓 APK**](https://github.com/mingyuezai0/Dreamchat/releases/download/v0.5.2/dreamchat-android-0.5.2.apk) · 4.2 MiB | 打开安装包。已安装旧版时选择「更新」，保留应用数据。 |
+| Android 7.0 及以上 | [**安卓 APK**](https://github.com/mingyuezai0/Dreamchat/releases/download/v0.5.2/dreamchat-android-0.5.2.apk) · 4.2 MiB | 版本码 24，修复记忆导出。保留原安装，直接选择「更新」。 |
 | 浏览器 | [**单文件网页版**](https://github.com/mingyuezai0/Dreamchat/raw/refs/tags/v0.5.2/index.html) | 保存为 `index.html`，双击打开。升级时放回原位置。 |
 
 首次使用请自备模型服务的 API Key。生成回复时，梦语会把本轮所需的对话、设定和附件发给你配置的服务商。各端存档独立，换设备前请先[导出会话](docs/使用指南.md#备份与恢复)。
@@ -57,7 +57,11 @@
 
 v0.5.2 将原群聊和故事合并为「群聊」，沿用原故事模式的旁白、神态和台词。已有角色、会话名称、历史、记忆和单独设置会继续保留。私聊仍可直接对话。酒馆选择弹窗和全局设置输入框现在跟随主题。
 
-升级前建议在「会话设置 → 记忆转移」备份重要聊天。Windows 请使用原账户，Android 请保留原安装，网页版请使用原浏览器配置和文件路径。若 Android 提示签名冲突，请先核实旧版来源，避免卸载后丢失记录。
+**安卓 v0.5.1 无法导出时，直接覆盖更新即可。** 在原手机上打开本页的 APK，选择「更新」。v0.5.1（版本码 22）和早期 v0.5.2（版本码 23）都能沿用原安装的本地存档，无需先导出再导入。请勿卸载或清除数据。若系统提示签名冲突，请停止安装并核实旧包来源。
+
+更新后打开原会话，点齿轮 →「记忆转移」→「导出备份文件」，在系统窗口选择文件夹和文件名，点「保存」。确认所选文件夹内有对应的 JSON 文件后再换机。角色卡和世界书也支持选择保存位置。
+
+Windows 请使用原账户，网页版请使用原浏览器配置和文件路径。
 
 ## 开发与反馈
 
