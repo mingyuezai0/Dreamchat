@@ -7,9 +7,30 @@ const html = parts.html, script = parts.script, cssBlock = parts.cssBlock;
 let pass = 0, fail = 0;
 function T(name, cond){ if(cond){ pass++; } else { fail++; console.log('  ✗ FAIL: '+name); } }
 
+// Ported behavior is checked against the embedded Wasm, not old JS spellings.
+const bridge = script.slice(script.indexOf('var core = (function(){'),script.indexOf('// Android 原生窗口'));
+const run = new Function(bridge+'\nreturn core;')();
+const chars=[{id:1,name:'转场',isTrans:true,present:true},{id:2,name:'小智',present:true}];
+const load=value=>run('conversation',{value,think:'low',validDate:true}).value;
+const restore=value=>run('import',{value,think:'low',validDate:true}).value;
+const created=run('new',{think:'low',chars}).value;
+const prompt=(cv={},member={},narration=false)=>run('messages',{
+  cv:load({breakPrompt:'此处测试规则',...cv}),member:{name:'小智',...member},chars,narration,date:'周一',
+  history:[{speakerId:'user',attach:{name:'文件',content:'附件详情'},images:[{url:'data:test'}]}]
+});
+const system=prompt()[0].content, narration=prompt({}, {},true)[0].content;
+const dm=prompt({mode:'dm'})[0].content, transition=prompt({},{isTrans:true})[0].content;
+const forced=prompt({forceLen:300,forceOn:true})[0].content, mediaParts=prompt()[1].content;
+const on=run('options',{level:'max',official:true,temperature:1.3});
+const off=run('options',{level:'off',official:true,temperature:1.3});
+const rounds=id=>run('memory',{id,history:['user',2,4,'user',3,5].map(speakerId=>({speakerId,status:speakerId===5?'streaming':'done'}))});
+const limit=value=>run('contextLimit',value);
+const bin=run('library',{value:{trash:[null,{},...Array(35).fill({kind:'conv',data:{mode:'chat'}})]}}).value.trash;
+
+
 // ---- 版本 / CHANGELOG ----
-T('APP_VERSION 0.5.1', /APP_VERSION = '0\.5\.1'/.test(script));
-T('CHANGELOG head v0.5.1', /var CHANGELOG = \[[^\n]*\n\s*\{ v:'0\.5\.1', date:'\d{4}-\d{2}-\d{2}'/.test(script));
+T('APP_VERSION 0.5.2', /APP_VERSION = '0\.5\.2'/.test(script));
+T('CHANGELOG head v0.5.2', /var CHANGELOG = \[[^\n]*\n\s*\{ v:'0\.5\.2', date:'\d{4}-\d{2}-\d{2}'/.test(script));
 T('CHANGELOG v0.4.9 仍保留', /\{ v:'0\.4\.9', date:'\d{4}-\d{2}-\d{2}'/.test(script));
 T('v0.4.9 标题', /title:'存档更可靠 · 图片占用保护 · 更新日志分类'/.test(script));
 T('CHANGELOG v0.4.8 仍保留', /\{ v:'0\.4\.8', date:'2026-09-10'/.test(script));
@@ -29,7 +50,7 @@ T('CHANGELOG v0.4.1 仍保留', /\{ v:'0.4.1', date:'2026-09-03'/.test(script));
 T('CHANGELOG v0.4.0 仍保留', /\{ v:'0.4.0', date:'2026-09-01'/.test(script));
 T('CHANGELOG v0.3.9 仍保留', /\{ v:'0.3.9', date:'2026-09-01'/.test(script));
 T('CHANGELOG v0.3.8 仍保留', /\{ v:'0.3.8', date:'2026-08-31'/.test(script));
-T('文档版本 27', /var DOCS_VERSION = 27;/.test(script));
+T('文档版本 28', /var DOCS_VERSION = 28;/.test(script));
 
 // ---- Req1 编辑框保持原文大小 ----
 T('enterEdit 记录原文高度', /var h = textEl \? textEl\.offsetHeight : 0/.test(script));
@@ -81,7 +102,7 @@ T('世界书解析关键词', /world = \{ id:seq\+\+, name:obj\.name\.trim\(\)\.
 T('deriveWorld 注入已有角色卡', /参考的已有角色卡/.test(script));
 T('deriveCard 注入已有世界书', /参考的已有世界书/.test(script));
 T('renderTavernResult 支持单侧 null', /if\(card\)\{[\s\S]{0,800}if\(world\)\{[\s\S]{0,800}box\.innerHTML = html;/.test(script));
-T('tavern-derive 选择行样式', /\.tavern-derive-row select\{/.test(cssBlock));
+T('tavern-derive 选择行样式', /\.tavern-derive-row \.inn-pick\{/.test(cssBlock));
 
 // ---- Req5 世界书导入弹窗 ----
 T('worldImportModal 存在', /id="worldImportModal"/.test(html));
@@ -122,7 +143,7 @@ T('updateMemory 先剥世界观再解析关键词', /content = content\.slice\(0
 
 // ---- Req 续写剧情 ----
 T('群设置里已没有「续写剧情」页签', !/data-tab="continue"/.test(html) && !/data-pane="continue"/.test(html));
-T('主页「＋」菜单有「续写剧情」，排在「导入记忆」上面', /data-act="sim">新建模拟<\/button>\s*<button class="menu-item" data-act="continue">续写剧情<\/button>\s*<button class="menu-item" data-act="import">导入记忆<\/button>/.test(html));
+T('主页「＋」菜单有「续写剧情」，排在「导入记忆」上面', /data-act="story">新建群聊<\/button>\s*<button class="menu-item" data-act="continue">续写剧情<\/button>\s*<button class="menu-item" data-act="import">导入记忆<\/button>/.test(html));
 T('文件选择与生成按钮', /id="btnContPick"/.test(html) && /id="btnContGo"/.test(html));
 T('三个精炼度输入默认值', /id="contCharLen" value="200" min="50" max="1000"/.test(html) && /id="contWorldLen" value="300" min="50" max="2000"/.test(html) && /id="contPlayerLen" value="150" min="30" max="500"/.test(html));
 T('runContinue 存在', /function runContinue\(\)/.test(script));
@@ -172,14 +193,14 @@ T('runCardAi 角色卡带关键词', /keywords:kw/.test(script));
 // ---- Req v0.3.8 私聊模式 ----
 T('doNewDm 函数存在', /function doNewDm\(\)/.test(script));
 T('主页菜单有新建私聊', /data-act="dm">新建私聊/.test(html));
-T('主页菜单改名（新建群聊/新建故事）', /data-act="new">新建群聊/.test(html) && /data-act="story">新建故事/.test(html));
+T("仅保留改名后的故事入口",html.includes('data-act="story">新建群聊') && !html.includes('data-act="new"') && !script.includes("doNewConv("));
 T('kindLabel 区分私聊', /cv\.mode === 'dm' \? '私聊' : '群聊'/.test(script));
-T('settingsLabel 私聊设置', /cv\.mode === 'dm' \? '私聊设置' : '群设置'/.test(script));
-T('load 归一化保留 dm', /if\(cv\.mode !== 'story' && cv\.mode !== 'dm'\) cv\.mode = 'chat'/.test(script));
+T('settingsLabel 私聊设置', script.includes("return kindLabel(cv)+\x27设置\x27") && script.includes("私聊设置"));
+T('load 归一化保留 dm', load({mode:"dm"}).mode==="dm" && load({mode:"chat"}).mode==="story");
 T('applyModeUI body.dm 切换', /document\.body\.classList\.toggle\('dm', dm\)/.test(script));
 T('私聊保留工具入口，隐藏人物栏其余部分',cssBlock.includes('body.dm .chip-row > :not(.fab){display:none;}'));
-T('replyTargets dm 单 AI 分支', /if\(cv\.mode === 'dm'\)\{[\s\S]{0,260}targets: me \? \[me\] : \[\]/.test(script));
-T('buildMessages dm 分支', /else if\(cv\.mode === 'dm'\)\{[\s\S]{0,160}一对一私聊/.test(script));
+T('replyTargets dm 单 AI 分支', run("targets",{chars,mode:"dm"}).targets.join()==="1");
+T('buildMessages dm 分支', dm.includes("一对一私聊"));
 
 // ---- Req v0.3.8 下轮对话展开 ----
 T('btnChipExpand 按钮存在', /id="btnChipExpand"[^>]*title="展开所有在场角色/.test(html));
@@ -215,9 +236,9 @@ T('attachFile 隐藏文件输入', /id="attachFile" accept="\.txt,\.md/.test(htm
 T('dmAttach 状态存在', /var dmAttach = null;/.test(script));
 T('send 允许只发附件 / 只发图片', /if\(!text && !\(cv\.mode === 'dm' && dmAttach\) && !pendingImgs\.length\) return;/.test(script));
 T('doSend 附带附件内容', /attach:attach/.test(script));
-T('buildMessages 附件注入上下文', /m\.attach && m\.attach\.name\) uc \+= '\\n\\n【附件「'/.test(script));
+T('buildMessages 附件注入上下文', mediaParts[0].text.includes("附件「文件」") && mediaParts[0].text.includes("附件详情"));
 T('appendMsgEl 附件标记渲染', /\.msg-attach/.test(cssBlock) && /m\.attach && m\.attach\.name\) \?/.test(script));
-T('续写剧情弹窗可选三种模式', /name="contMode" value="chat"/.test(html) && /name="contMode" value="dm"/.test(html) && /name="contMode" value="story"/.test(html));
+T("续写剧情只有群聊和私聊",html.includes('name="contMode" value="story" checked') && html.includes('name="contMode" value="dm"') && !html.includes('name="contMode" value="chat"'));
 T('私聊模式只保留主角一位 AI', /if\(cv\.mode === 'dm'\)\{[\s\S]{0,320}cv\.chars = \[ pick \|\| chars\[0\] \];/.test(script));
 
 // ---- Req v0.3.9 删除提示 ----
@@ -245,33 +266,33 @@ T('附件全文保存', /dmAttach = \{ name:f\.name, content: content \};/.test(
 T('DEFAULT_MINLEN = 5', /var DEFAULT_MINLEN = 5;/.test(script));
 T('MIN_LEN_TIERS 六档', /var MIN_LEN_TIERS = \[5,30,50,100,150,200\];/.test(script));
 T('字数下限弹窗区块', /id="lenMinCur"/.test(html) && /id="lenMinGrid"/.test(html) && /id="lenMinCustom"/.test(html) && /id="lenMinInput" min="1" max="9999"/.test(html) && /id="lenMinApply"/.test(html));
-T('newConv 默认 minReplyLen', /minReplyLen:DEFAULT_MINLEN/.test(script));
-T('load 归一化 minReplyLen', /if\(typeof cv\.minReplyLen !== 'number' \|\| isNaN\(cv\.minReplyLen\) \|\| cv\.minReplyLen < 0\) cv\.minReplyLen = DEFAULT_MINLEN;/.test(script));
-T('importBackup 归一化 minReplyLen', /if\(typeof conv\.minReplyLen !== 'number' \|\| isNaN\(conv\.minReplyLen\) \|\| conv\.minReplyLen < 0\) conv\.minReplyLen = DEFAULT_MINLEN;/.test(script));
+T('newConv 默认 minReplyLen', created.minReplyLen===5);
+T('load 归一化 minReplyLen', load({minReplyLen:-1}).minReplyLen===5);
+T('importBackup 归一化 minReplyLen', restore({minReplyLen:"1"}).minReplyLen===5);
 T('minLenLabel 函数存在', /function minLenLabel\(cv\)/.test(script));
 T('setMinLen 上限拦截', /字数下限不能超过字数上限/.test(script));
 T('setMaxLen 下限拦截', /字数上限不能小于字数下限/.test(script));
 T('setMinLen 保存并提示', /cv\.minReplyLen = v;[\s\S]{0,160}showToast\('字数下限已设为 ' \+ v \+ ' 字'\)/.test(script));
-T('replyLenRule 函数存在', /function replyLenRule\(cv, story\)/.test(script));
+T('群聊整条回复长度规则生效', system.includes("整条回复（含神态、台词、旁白）"));
 T('replyLenRule 默认兜底 5 字', /typeof cv\.minReplyLen === 'number' && cv\.minReplyLen > 0\) \? cv\.minReplyLen : DEFAULT_MINLEN/.test(script));
-T('replyLenRule 上限+下限拼接', /parts\.join\('，'\) \+ '：内容要完整，用「。」等标点收尾，宁精炼不要写超、不要被截断。'/.test(script));
-T('故事分支注入下限规则', /if\(isStory\)\{[\s\S]{0,1600}replyLenRule\(cv, true\)/.test(script));
-T('群聊/私聊分支注入下限规则', /else if\(cv\.mode === 'dm'\)\{[\s\S]{0,2000}replyLenRule\(cv, false\)/.test(script) && /\} else \{[\s\S]{0,2000}replyLenRule\(cv, false\)/.test(script));
+T('replyLenRule 上限+下限拼接', system.includes("控制在 150 字以内，不少于 5 字"));
+T('故事分支注入下限规则', narration.includes("不少于 5 字"));
+T('群聊/私聊分支注入下限规则', dm.includes("每条回复控制在 50 字以内，不少于 5 字"));
 
 // ---- Req v0.4.0 破甲/提示 ----
 T('破甲/提示 页签', /data-tab="break">破甲\/提示<\/button>/.test(html));
 T('破甲/提示 pane', /data-pane="break"/.test(html));
 T('gsBreakPrompt 文本框', /<textarea id="gsBreakPrompt" rows="6"/.test(html));
 T('gsBreakPrompt 在 world 与 player pane 之间', /data-pane="world"[\s\S]{0,2500}id="gsBreakPrompt"[\s\S]{0,2500}data-pane="player"/.test(html));
-T('newConv 含 breakPrompt 默认空', /breakPrompt:''/.test(script));
-T('load 归一化 breakPrompt', /if\(typeof cv\.breakPrompt !== 'string'\) cv\.breakPrompt = '';/.test(script));
-T('importBackup 归一化 breakPrompt', /if\(typeof conv\.breakPrompt !== 'string'\) conv\.breakPrompt = '';/.test(script));
+T('newConv 含 breakPrompt 默认空', created.breakPrompt==="");
+T('load 归一化 breakPrompt', load({breakPrompt:7}).breakPrompt==="");
+T('importBackup 归一化 breakPrompt', restore({breakPrompt:7}).breakPrompt==="");
 T('openGroupSettings 回填 breakPrompt', /\$\('gsBreakPrompt'\)\.value = cv\.breakPrompt \|\| '';/.test(script));
 T('saveGroupSettings 写回 breakPrompt', /cv\.breakPrompt = \$\('gsBreakPrompt'\)\.value\.trim\(\);/.test(script));
-T('breakPromptBlock 函数存在', /function breakPromptBlock\(cv\)/.test(script));
-T('空 breakPrompt 不注入', /if\(!p \|\| !p\.trim\(\)\) return '';/.test(script));
-T('四个分支都注入 breakPromptBlock（含「转场」）', (script.match(/breakPromptBlock\(cv\) \+/g) || []).length === 4);
-T('破甲块标记最高优先级', /【破甲词和提示词 —— 最高优先级/.test(script));
+T('规则块存在', system.includes("【破甲词和提示词"));
+T('空 breakPrompt 不注入', !prompt({breakPrompt:"   "})[0].content.includes("最高优先级"));
+T("群聊两种旁白分支、私聊、转场均注入规则", [system,narration,dm,transition].every(t=>t.includes("此处测试规则")));
+T('破甲块标记最高优先级', system.includes("最高优先级") && system.indexOf("此处测试规则")<system.indexOf("【世界观"));
 
 // ---- Req v0.4.1 消息重置重做 ----
 T('resetMsg 存在', /function resetMsg\(mid\)\{/.test(script));
@@ -298,7 +319,7 @@ T('dmApplyCard 存在', /function dmApplyCard\(card\)/.test(script));
 T('dmApplyCard 名字截 12 字', /ai\.name = String\(card\.name \|\| ''\)\.slice\(0, 12\);/.test(script));
 T('dmApplyCard 写入人设/记忆/关键词', /ai\.persona = String\(card\.persona \|\| ''\);[\s\S]{0,60}ai\.memory = String\(card\.memory \|\| ''\);[\s\S]{0,60}ai\.keywords = kwDraftFrom\(card\.keywords\);/.test(script));
 T('dmApplyCard 头像空 url/upload 兜底', /if\(\(av\.mode === 'url' \|\| av\.mode === 'upload'\) && !av\.value\) av = defaultAvatar\(\);/.test(script));
-T('dmApplyCard 同步智能体页签输入框', /\$\('dmName'\)\.value = ai\.name;[\s\S]{0,90}\$\('dmPersona'\)\.value = ai\.persona;[\s\S]{0,90}\$\('dmMemory'\)\.value = ai\.memory;[\s\S]{0,90}renderKwBox\(\$\('dmKeywords'\), dmKwDraft\);/.test(script));
+T('dmApplyCard 同步智能体页签输入框', /\$\('dmName'\)\.value = ai\.name;[\s\S]{0,90}\$\('dmPersona'\)\.value = ai\.persona;[\s\S]{0,90}\$\('dmMemory'\)\.value = \$\('dmMemory'\)\.defaultValue = ai\.memory;[\s\S]{0,90}renderKwBox\(\$\('dmKeywords'\), dmKwDraft\);/.test(script));
 T('dmCardYes 确认覆盖', /\$\('dmCardYes'\)\.addEventListener\('click', function\(\)\{[\s\S]{0,80}dmApplyCard\(card\);/.test(script));
 T('dmCardCancel 取消不改', /\$\('dmCardCancel'\)\.addEventListener\('click', function\(\)\{[\s\S]{0,80}addNote\('已取消导入，智能体未改变。'\);/.test(script));
 T('遮罩点击关闭 dmCardModal', /else if\(ov\.id === 'dmCardModal'\) dmCardReset\(\);/.test(script));
@@ -318,13 +339,13 @@ T('forceNote 说明 + 关闭按钮', /id="forceNote"/.test(html) && /id="forceCa
 T('forceNote 提示写入 openForceLen', /\$\('forceNote'\)\.textContent = '开启强制字数后/.test(script));
 T('.force-pill.on 高亮', /\.force-pill\.on\{background:var\(--accent\); border-color:var\(--accent\); color:#fff;\}/.test(cssBlock));
 T('FORCE_LEN_TIERS 六档', /var FORCE_LEN_TIERS = \[100,200,300,500,800,1000\];/.test(script));
-T('newConv 默认 forceLen/forceOn', /forceLen:0, forceOn:false/.test(script));
-T('load 归一化 forceLen', /if\(typeof cv\.forceLen !== 'number' \|\| isNaN\(cv\.forceLen\) \|\| cv\.forceLen < 0\) cv\.forceLen = 0;/.test(script));
-T('load 归一化 forceOn', /if\(typeof cv\.forceOn !== 'boolean'\) cv\.forceOn = false;/.test(script));
-T('importBackup 归一化 forceLen/forceOn', /if\(typeof conv\.forceLen !== 'number'[\s\S]{0,160}if\(typeof conv\.forceOn !== 'boolean'\) conv\.forceOn = false;/.test(script));
+T('newConv 默认 forceLen/forceOn', created.forceLen===0 && !created.forceOn);
+T('load 归一化 forceLen', load({forceLen:-5}).forceLen===0);
+T('load 归一化 forceOn', !load({forceOn:1}).forceOn);
+T('importBackup 归一化 forceLen/forceOn', restore({forceLen:-1}).forceLen===0 && !restore({forceOn:"true"}).forceOn);
 T('forceLenActive 函数存在', /function forceLenActive\(cv\)/.test(script));
-T('forceLenRuleText ±10% 区间', /允许 ±10% 误差，即 ' \+ lo \+ '–' \+ hi/.test(script));
-T('replyLenRule 强制优先（替代字数范围）', /if\(forceLenActive\(cv\)\) return pre \+ forceLenRuleText\(cv\);/.test(script));
+T('forceLenRuleText ±10% 区间', forced.includes("270–330 字之间"));
+T('replyLenRule 强制优先（替代字数范围）', !forced.includes("不少于") && forced.includes("要写到 300 字"));
 T('streaming 截断上限 = 110% 目标字数', /var cap = forceLenActive\(cv\) \? Math\.ceil\(cv\.forceLen \* 1\.1\) : \(cv\.maxReplyLen\|\|0\)/.test(script));
 T('setForceLen 开启 + 保存 + 提示', /cv\.forceLen = v;[\s\S]{0,60}cv\.forceOn = true;[\s\S]{0,200}showToast\('强制字数已开启：约 ' \+ v \+ ' 字（±10%）。'\)/.test(script));
 T('开关首次开启默认 200', /cv\.forceLen < 1\) cv\.forceLen = 200;[\s\S]{0,40}cv\.forceOn = true;/.test(script));
@@ -333,9 +354,9 @@ T('force 输入 Enter 提交', /\$\('forceInput'\)\.addEventListener\('keydown',
 
 // ---- Req3 v0.4.3 记忆按剧情合理知晓才写入 ----
 T('memoryCtxFor 函数存在', /function memoryCtxFor\(c, cv\)/.test(script));
-T('memoryCtxFor 按用户发言切成一轮轮', /if\(m\.speakerId === 'user' && cur\.length\)\{ rounds\.push\(cur\); cur = \[\]; \}/.test(script));
-T('memoryCtxFor 只保留角色参与过的轮次', /if\(r\[j\]\.speakerId === c\.id\)\{ out = out\.concat\(r\); break; \}/.test(script));
-T('memoryCtxFor 滤掉 streaming', /cv\.history\.slice\(-25\)\.filter\(function\(m\)\{ return m\.status !== 'streaming'; \}\)\.slice\(-24\)/.test(script));
+T('memoryCtxFor 按用户发言切成一轮轮', rounds(2).join()==="0,1,2");
+T('memoryCtxFor 只保留角色参与过的轮次', rounds(3).join()==="3,4");
+T('memoryCtxFor 滤掉 streaming', rounds(5).length===0);
 T('updateMemory 改用 memoryCtxFor 取上下文', /var ctx = memoryCtxFor\(c, cv\);/.test(script));
 T('记忆提示词限定亲身经历', /只挑「你亲身经历、亲眼所见，或别人直接告诉你」的事；这段对话里发生在你没参与、你并不知晓的时刻的情节，不要当成你自己的记忆写进去/.test(script));
 
@@ -377,10 +398,10 @@ T('AI 整理入库世界书（原文直存或描述≤2000）', /world:\(worldRa
 // 文档按页面核对主题，避免绑定已移除的黑板与旧版位置描述。
 const guideSource = script.slice(script.indexOf('var guidePages = ['), script.indexOf('var panelView ='));
 const topics = {
-  '第一次对话':['识别模型','新建群聊','新建故事','新建私聊','新建攻略','新建模拟','手机','置顶','保存和取消'],
+  '第一次对话':['识别模型','新建群聊','新建私聊','没有角色','添加 AI 人物','手机','置顶','保存和取消'],
   '模型与界面':['/models','全局地址与 Key','对话温度','思考等级','low、medium、high、xhigh、max','回到底部','token','启动页'],
   '群聊与成员':['AI成员','在场状态','点选','随机先后','拖动','只读人物详情','重置','字数范围','强制字数','±10%'],
-  '故事与续写':['书本图标','旁白','转场','日历','日期和星期','续写剧情','第一人称','精炼度','生成温度','时间线','关系图'],
+  '剧情与续写':['书本图标','旁白','转场','日历','日期和星期','续写剧情','第一人称','精炼度','生成温度','时间线','关系图'],
   '私聊与附件':['从已有角色卡导入','开场白','重发开场白','最多 5 张','附件'],
   '角色卡与世界书':['导入','裁剪','查看原图','酒馆 PNG','AI 整理','提取','模仿','关键词','Markdown','TXT','梦语 JSON','400×600'],
   '酒馆':['结识角色卡','收集世界书','生成世界书','生成角色卡'],
@@ -396,16 +417,16 @@ for(const [title,terms] of Object.entries(topics)){
 
 
 // ---- v0.4.4 剧情时间线（世界观记忆）----
-T('世界线字段 newConv 默认空', /worldMem:'', worldMemAt:0/.test(script));
-T('load 归一化 worldMem', /if\(typeof cv\.worldMem !== 'string'\) cv\.worldMem = '';/.test(script));
-T('importBackup 归一化 worldMem', /if\(typeof conv\.worldMem !== 'string'\) conv\.worldMem = '';/.test(script));
+T('世界线字段 newConv 默认空', created.worldMem==="" && created.worldMemAt===0);
+T('load 归一化 worldMem', load({worldMem:3}).worldMem==="");
+T('importBackup 归一化 worldMem', restore({worldMem:3}).worldMem==="");
 T('设置页世界线文本区 gsWorldMem', /id="gsWorldMem" rows="4"/.test(html));
 T('世界线仅作者可见说明（设置页）', /它只给你（作者 \/ 玩家）看，角色不会看到它——角色只知道他们亲身经历或听说的剧情/.test(html));
 T('世界线随记忆转移一起备份', /剧情时间线、成员关键词、玩家设定、群名头像、总结内容/.test(html));
 T('FAB「时间线」菜单项', /data-act="timeline"[\s\S]{0,260}>时间线<\/button>/.test(html));
 T('时间线弹窗 + 内容/复制/关闭', /id="timelineModal" class="modal-overlay hidden"/.test(html) && /id="timelineBody"/.test(html) && /id="timelineCopy"/.test(html) && /id="timelineClose"/.test(html));
 T('#timelineBody CSS', /#timelineBody\{white-space:pre-wrap/.test(cssBlock));
-T('时间线弹窗按模式给副标题', /cv\.mode === 'story' \? '「'\+name\+'」的故事发展线'/.test(script));
+T("时间线按模式给副标题",script.includes("剧情推进线") && script.includes("对话推进线"));
 T('openGroupSettings 回填世界线并记录初值',script.includes("$('gsWorldMem').value = $('gsWorldMem').defaultValue = cv.worldMem || '';"));
 T('saveGroupSettings 写回世界线', /cv\.worldMem = \$\('gsWorldMem'\)\.value\.trim\(\);/.test(script));
 T('updateStoryline 函数存在', /function updateStoryline\(cv\)\{/.test(script));
@@ -447,10 +468,10 @@ T('nativeBack 子页退回会话列表', /if\(panelView === 'log'\)\{ showPanelV
 T('nativeBack 主页根层弹退出确认', /\$\('exitModal'\)\.classList\.remove\('hidden'\);\s*\/\/ 主页根层：问是否退出软件/.test(script));
 T('仅原生平台注册 backButton', /if\(_capApp && window\.Capacitor\.isNativePlatform && window\.Capacitor\.isNativePlatform\(\)\)\{[\s\S]{0,80}_capApp\.addListener\('backButton', function\(\)\{ nativeBack\(\); \}\)/.test(script));
 
-// ---- v0.4.4 主页「＋」新建攻略 / 新建模拟 占位 ----
-T('菜单顺序：新建故事→新建攻略→新建模拟→导入记忆', /data-act="story">新建故事<\/button>[\s\S]{0,120}data-act="guide">新建攻略<\/button>[\s\S]{0,80}data-act="sim">新建模拟<\/button>[\s\S]{0,120}data-act="import">导入记忆<\/button>/.test(html));
-T('新建攻略占位提示开发中', /act === 'guide'\) showToast\('攻略模式开发中，敬请期待'/.test(script));
-T('新建模拟占位提示开发中', /act === 'sim'\) showToast\('模拟模式开发中，敬请期待'/.test(script));
+// v0.5.2 统一会话入口
+T("菜单保留私聊、群聊、续写、导入",Array.from(html.matchAll(/class="menu-item" data-act="(.*?)"/g),m=>m[1]).join() === "dm,story,continue,import");
+T("无攻略和模拟占位",!/新建攻略|新建模拟/.test(guideSource) && !/data-act="(?:guide|sim)"/.test(html));
+T("教程无独立故事入口",!/新建故事|故事设置|小智|小美|阿豪/.test(guideSource));
 
 
 // ---- v0.4.5 导出角色卡 / 世界书：先选格式 ----
@@ -473,9 +494,9 @@ T('续写剧情解析重置 worldMemAt', /cv\.worldMemAt = 0;/.test(script));
 T('续写剧情记忆规格按时间顺序且只记亲身经历', /按事件发生的时间顺序、要点式记录 TA 亲身经历过或别人当面告诉过 TA 的关键事件与人物关系，越早发生的写在越前面；TA 没有参与、并不知情的事不要写进 TA 的记忆/.test(script));
 T('续写剧情 max_tokens 留出时间线余量', /\+ 1200\)/.test(script));
 T('updateMemory 要求记忆按先后顺序排列', /记忆要按事件发生的先后顺序排列——越早发生的写在越前面，合并新内容后也要保持这个顺序，不要打乱已有记忆的先后。/.test(script));
-T('buildMessages 追加【记忆与时间顺序】', /sys \+= '\\n\\n【记忆与时间顺序】\\n'/.test(script));
-T('时间顺序规则第 1 条：记忆越靠前越早', /上面「你的记忆」是按时间先后记的，越靠前的事发生得越早；提到过去的事时，先后顺序要与之一致，不要颠倒。/.test(script));
-T('时间顺序规则第 2 条：不知情的事不提', /你没参与、也没人告诉过你的事，你并不知情——不要凭空知道这些事，也不要提起它们。/.test(script));
+T('buildMessages 追加【记忆与时间顺序】', system.includes("【记忆与时间顺序】"));
+T('时间顺序规则第 1 条：记忆越靠前越早', system.includes("越靠前的事发生得越早"));
+T('时间顺序规则第 2 条：不知情的事不提', system.includes("并不知情——不要凭空知道这些事"));
 
 // ---- v0.4.5 关系图关系名画在头像之上 + 长名折两行 ----
 T('新增 .rel-lab-layer 独立图层 CSS', /\.rel-lab-layer\{pointer-events:none;\}/.test(cssBlock));
@@ -512,12 +533,12 @@ T('pushTrash 深拷贝入栈', /data: JSON\.parse\(JSON\.stringify\(item\)\)/.te
 T('pushTrash 超过 30 截断', /if\(trash\.length > TRASH_MAX\) trash = trash\.slice\(0, TRASH_MAX\);/.test(script));
 T('restoreTrash 函数存在', /function restoreTrash\(id\)\{/.test(script));
 T('恢复角色卡 / 世界书 / 聊天分别入库', /if\(t\.kind === 'card'\)\{[\s\S]{0,220}\} else if\(t\.kind === 'world'\)\{[\s\S]{0,220}\} else \{/.test(script));
-T('恢复聊天直接复原（成员/消息/世界观/时间线都在）', /聊天：直接复原（会话内部成员 \/ 消息的相对引用自洽，换一个新会话 id 即可）/.test(script));
+T('恢复聊天直接复原（成员/消息/世界观/时间线都在）', script.includes("d = readConversation(d,true);") && restore({world:"星球",worldMem:"昨天"}).worldMem==="昨天");
 T('恢复后新 id 避免冲突', /d\.id = seq\+\+;/.test(script));
 T('恢复角色卡不带记忆', /d\.memory = '';   \/\/ 角色卡不带记忆（与导入规则一致）/.test(script));
 T('删角色卡 / 世界书先进垃圾桶', /pushTrash\(kind, /.test(script));
 T('删聊天先进垃圾桶', /pushTrash\('conv', /.test(script));
-T('load 归一化垃圾桶并截断 30', /trash\.filter\(function\(t\)\{[\s\S]{0,200}(t\.kind === 'card' \|\| t\.kind === 'world' \|\| t\.kind === 'conv')[\s\S]{0,60}\}\)\.slice\(0, TRASH_MAX\);/.test(script));
+T('load 归一化垃圾桶并截断 30', bin.length===30 && bin.every(t=>t.kind==="conv" && t.data.mode==="story"));
 // save() 现在是「按键表写入 + 跳过未变化 + 失败要提示」，垃圾桶必须在键表里
 T('save 持久化垃圾桶', /var map = \{ set:settings, convs:convs, cards:cards, worlds:worlds, trash:trash \};/.test(script) && /localStorage\.setItem\(LS\[k\], str\);/.test(script));
 T('save 写失败不再静默吞掉', /存档写入失败/.test(script) && /_lsWarned/.test(script) && /请到主页「垃圾桶」清理旧记录/.test(script));
@@ -527,7 +548,7 @@ T('showPanelView 支持 trash 面板', /\$\('trashView'\)\.classList\.toggle\('h
 // ---- v0.4.5 关于：QQ 群 + 演绎剧情 + 链接确认 ----
 T('QQ 群链接为新地址常量', /var QQ_GROUP_URL = 'https:\/\/qm\.qq\.com\/q\/JY41MrDQQy';/.test(script));
 T('关于页 QQ 按钮不再显示群号', /id="aboutQQ"[\s\S]{0,1200}?QQ群<\/button>/.test(html) && !/598382490/.test(html.slice(html.indexOf('<div class="about-links">'), html.indexOf('id="aboutSite"'))));
-T('简介改为「一起演绎剧情」', /class="about-intro">[\s\S]{0,300}让它们一起演绎剧情/.test(html));
+T('简介改为「一起演绎剧情」', /class="about-intro">[\s\S]{0,300}一起演绎剧情/.test(html));
 T('简介不再有旧文案「一起演剧情」', !/class="about-intro">[^<]*让它们一起演剧情/.test(html));
 T('链接确认弹窗 linkModal 元素齐全（不再显示网址）', /id="linkModal"/.test(html) && /id="linkDesc"/.test(html) && /id="linkCancel"/.test(html) && /id="linkGo"/.test(html) && !/id="linkUrl"/.test(html));
 T('openLinkConfirm 函数存在', /function openLinkConfirm\(url, desc, after\)\{/.test(script));
@@ -548,17 +569,17 @@ T('温度滑杆样式三主题可用（accent-color 紫色）', /\.temp-range\{[
 T('convTemp / curContTemp 取值助手', /function convTemp\(cv\)\{/.test(script) && /function curContTemp\(\)\{/.test(script));
 T('setTempInputs / syncTempInputs 两个滑杆同步', /function setTempInputs\(cv\)\{/.test(script) && /function syncTempInputs\(src\)\{/.test(script));
 T('两个滑杆 input 事件都同步', /\$\('gsTemp'\)\.addEventListener\('input', function\(\)\{ syncTempInputs\(this\); \}\);/.test(script) && /\$\('dmTemp'\)\.addEventListener\('input', function\(\)\{ syncTempInputs\(this\); \}\);/.test(script));
-T('newConv 带 temperature / contTemp / thinkLevel', /temperature:DEFAULT_TEMP, contTemp:DEFAULT_CONT_TEMP, thinkLevel:newChatThinkLevel\(\)/.test(script));
-T('load 归一化 temperature', /if\(typeof cv\.temperature !== 'number'[\s\S]{0,120}cv\.temperature = DEFAULT_TEMP;/.test(script));
-T('load 归一化 contTemp', /if\(typeof cv\.contTemp !== 'number'[\s\S]{0,120}cv\.contTemp = DEFAULT_CONT_TEMP;/.test(script));
-T('importBackup 归一化 temperature / contTemp', /if\(typeof conv\.temperature !== 'number'[\s\S]{0,130}conv\.temperature = DEFAULT_TEMP;/.test(script) && /if\(typeof conv\.contTemp !== 'number'[\s\S]{0,130}conv\.contTemp = DEFAULT_CONT_TEMP;/.test(script));
+T('newConv 带 temperature / contTemp / thinkLevel', created.temperature===0.9 && created.contTemp===0.7 && created.thinkLevel==="low");
+T('load 归一化 temperature', load({temperature:3}).temperature===0.9);
+T('load 归一化 contTemp', load({contTemp:-1}).contTemp===0.7);
+T('importBackup 归一化 temperature / contTemp', restore({temperature:null}).temperature===0.9 && restore({contTemp:8}).contTemp===0.7);
 T('openGroupSettings 回填滑杆与思考等级', /setTempInputs\(cv\);/.test(script) && /gsThinkDraft = thinkLevelOf\(cv\);/.test(script));
 T('saveGroupSettings 按模式写回温度', /cv\.temperature = Number\(\$\('dmTemp'\)\.value\);/.test(script) && /cv\.temperature = Number\(\$\('gsTemp'\)\.value\);/.test(script) && /cv\.thinkLevel = gsThinkDraft;/.test(script) && !/cv\.contTemp = Number/.test(script));
-T('回复温度不再写死 0.9（改用 convTemp）', !/body\.temperature = 0\.9;/.test(script) && /body\.temperature = convTemp\(cv\);/.test(script));
+T('回复温度不再写死 0.9（改用 convTemp）', script.includes("temperature:convTemp(cv)") && off.temperature===1.3);
 
 // ---- Req2 续写剧情「生成温度」默认 0.7 ----
 T('续写剧情弹窗有生成温度滑杆（默认 0.7）', /id="contModal"[\s\S]{0,4000}id="contTemp" min="0" max="2" step="0\.1" value="0\.7"/.test(html));
-T('生成温度存全局 settings.contTemp', /settings\.contTemp = Number\(this\.value\);/.test(script) && /settings\.contTemp = DEFAULT_CONT_TEMP/.test(script));
+T('生成温度存全局 settings.contTemp', script.includes("settings.contTemp = Number(this.value);") && run("settings",{contTemp:1.5}).contTemp===1.5);
 T('生成温度数值显示 0.7', /id="contTempVal">0\.7</.test(html));
 T('runContinue 即时读生成温度', /var contT = Number\(\$\('contTemp'\)\.value\);/.test(script));
 T('runContinue 不再写死 temperature:0.4', !/stream:false, temperature:0\.4, max_tokens:maxTok/.test(script) && /stream:false, temperature:contT, max_tokens:maxTok/.test(script));
@@ -569,10 +590,10 @@ T('两处思考等级共用六档',script.includes("[$('gsThinkLevel'),$('stThin
 T('思考等级按钮三主题适配',html.includes('class="style-opts levels" id="gsThinkLevel"'));
 T('有效会话档位优先',script.includes('validLevel(cv.thinkLevel) ? cv.thinkLevel : newChatThinkLevel()'));
 T('全局思考默认 high',script.includes("validLevel(settings.thinkLevel) ? settings.thinkLevel : 'high'"));
-T('cv 缺少有效档位时使用新建默认值',script.includes('if(Object.keys(THINK_LEVELS).indexOf(cv.thinkLevel) === -1) cv.thinkLevel = newChatThinkLevel();'));
-T('conv 缺少有效档位时使用新建默认值',script.includes('if(Object.keys(THINK_LEVELS).indexOf(conv.thinkLevel) === -1) conv.thinkLevel = newChatThinkLevel();'));
-T('回复请求真实发送 reasoning_effort', /body\.thinking = \{ type:'enabled' \}; body\.reasoning_effort = tLv;/.test(script));
-T('思考关闭时才带 temperature', /if\(tLv === 'off'\)\{ body\.thinking = \{ type:'disabled' \}; body\.temperature = convTemp\(cv\); \}/.test(script));
+T('cv 缺少有效档位时使用新建默认值', load({thinkLevel:"?"}).thinkLevel==="low");
+T('conv 缺少有效档位时使用新建默认值', restore({thinkLevel:"?"}).thinkLevel==="low");
+T('回复请求真实发送 reasoning_effort', on.reasoning_effort==="max" && on.thinking.type==="enabled");
+T('思考关闭时才带 temperature', off.thinking.type==="disabled" && !("temperature" in on) && !("reasoning_effort" in off));
 T('回复不再依赖全局 settings.thinking 判定', !/if\(settings\.thinking\)\{ body\.thinking = \{ type:'enabled' \}; \}/.test(script));
 T('直接切换档位',script.includes('gsThinkDraft = level; renderThinkLevel();'));
 T('高亮当前档位',script.includes("selectOption($('gsThinkLevel'),gsThinkDraft)"));
@@ -581,7 +602,7 @@ T('不再有深度思考开关',!html.includes('stThinking') && html.includes('�
 // ---- Req4 酒馆「收集世界书」----
 T('酒馆按钮改为「收集世界书」', /id="btnMeetWorld"[\s\S]{0,400}收集世界书<\/button>/.test(html));
 T('界面各处「结识世界书」字样已清除（CHANGELOG 历史除外）', !/结识世界书<\/button>/.test(html) && !/<h3>结识世界书<\/h3>/.test(html) && !/先「结识世界书」/.test(html) && !/想结识怎样的世界/.test(html));
-T('收集世界书弹窗标题', /id="meetWorldModal"[\s\S]{0,120}<h3>收集世界书<\/h3>/.test(html));
+T('收集世界书弹窗标题', /id="meetWorldModal"[\s\S]{0,200}<h3>收集世界书<\/h3>/.test(html));
 T('收集世界书弹窗文案', /想收集怎样的世界？可只填一部分/.test(html));
 T('酒馆无库存下拉提示', script.includes('暂无世界书') && script.includes('暂无角色卡'));
 T('酒馆生成提示语改为收集', /客人想收集这样一部世界书：/.test(script));
@@ -607,7 +628,7 @@ T('有图片预览条与隐藏 file input（可多选）', /id="imgBar"/.test(ht
 T('图片压到 1024 边长 + JPEG 0.85', /var IMG_MAX_SIDE = 1024;/.test(script) && /toDataURL\('image\/jpeg', 0\.85\)/.test(script));
 T('图片入库到消息 images 字段', /images:imgsMeta/.test(script));
 T('气泡渲染 msg-imgs', /class="msg-imgs"/.test(script) && /\.msg-imgs img\{/.test(cssBlock));
-T('请求按 OpenAI 多模态 content 数组发送', /type:'image_url', image_url:\{ url: im\.url \}/.test(script));
+T('请求按 OpenAI 多模态 content 数组发送', mediaParts[0].type==="text" && mediaParts[1].type==="image_url" && mediaParts[1].image_url.url==="data:test");
 T('只发图片也能发出去', /!pendingImgs\.length\) return;/.test(script));
 T('图片最多 5 张', /var IMG_MAX = 5;/.test(script));
 T('多选超量只取前几张', /if\(fs\.length > room\) showToast\('最多一次发 '\+IMG_MAX\+' 张图片，只加入前 '\+room\+' 张'\);/.test(script));
@@ -659,14 +680,14 @@ T('日历用 grid 按星期排列（7 列）', /\.cal-week\{display:grid; grid-t
 T('日历支持上 / 下月与设为今天', /id="calPrev"/.test(html) && /id="calNext"/.test(html) && /id="calToday"/.test(html) && /function calStep\(n\)\{/.test(script));
 T('点某天可手动改剧情日期', /\$\('calGrid'\)\.addEventListener\('click', function\(e\)\{[\s\S]{0,260}cv\.calDate = ds;/.test(script));
 T('日期工具函数齐全', /function parseDate\(s\)\{/.test(script) && /function dateToStr\(y, m, d\)/.test(script) && /function addDaysStr\(s, n\)/.test(script) && /function weekdayOf\(o\)/.test(script) && /function calFullText\(s\)/.test(script));
-T('dateBlock 把日期与星期注入角色提示词', /function dateBlock\(cv\)\{/.test(script) && /dateBlock\(cv\);/.test(script) && /都要符合常识/.test(script));
+T('dateBlock 把日期与星期注入角色提示词', script.includes("date:dateBlock(cv)") && system.includes("周一") && script.includes("都要符合常识"));
 T('提示词要求角色按日期行事（学生周末不上学等）', /身份是学生，周末和假期就不该在上学/.test(script));
 T('ensureCalDate 按角色卡 / 世界书推导首日', /function ensureCalDate\(cv\)\{/.test(script) && /如果完全没有提到时间，就用真实的今天/.test(script));
 T('首日推导失败也有兜底（真实今天）', /cv\.calDate = todayStr\(\);   \/\/ 先兜底/.test(script));
 T('用户消息提到「过了多久」先本地推进', /function heuristicDateShift\(cv, text\)\{/.test(script) && /\(翌日\|次日\|第二天\|隔天\|转天/.test(script));
 T('后台按剧情推进日期', /function advanceCalDate\(cv\)\{/.test(script) && /function finishSequence\(cv\)\{/.test(script) && /advanceCalDate\(cv\);/.test(script));
 T('每若干条消息才检查一次日期', /if\(cv\.history\.length - \(cv\.calAt \|\| 0\) < 6\) return;/.test(script));
-T('日期随备份一起保存', /cv\.calDate = parseDate\(cv\.calDate\) \? cv\.calDate : '';/.test(script) && /conv\.calDate = parseDate\(conv\.calDate\) \? conv\.calDate : '';/.test(script));
+T('日期随备份一起保存', run("backup",{conv:load({calDate:"2026-12-29"})}).conv.calDate==="2026-12-29");
 T('首次发消息前会等日期确定（带 8 秒兜底）', /Promise\.race\(\[ensureCalDate\(cv\), guard\]\)/.test(script));
 
 // ---- 10 生成时留在回复开头 + 回到底部箭头 ----
@@ -677,7 +698,7 @@ T('点箭头平滑回到底部', /\$\('scrollDown'\)\.addEventListener\('click',
 T('留在回复开头：贴住新回复的顶部', /function stickMsgTop\(el\)\{/.test(script) && /function afterAppendScroll\(el\)\{/.test(script) && /afterAppendScroll\(msgEls\[msg\.id\]\);/.test(script));
 T('未开启停留且在底部才跟随',script.includes('settings.keepReplyTop === false && isNearBottom()') && script.includes('if(follow) scrollBottom(); else queueScrollDown()'));
 T('全局设置可开关「留在回复开头」', /id="stKeepTop"/.test(html) && /settings\.keepReplyTop = \$\('stKeepTop'\)\.checked;/.test(script));
-T('老用户默认开启留在回复开头', /if\(typeof settings\.keepReplyTop !== 'boolean'\) settings\.keepReplyTop = true;/.test(script));
+T('老用户默认开启留在回复开头', run("settings",{}).keepReplyTop===true);
 
 // ---- 11 UI 动画 ----
 T('按钮点击有缩放过渡（只过渡 transform / opacity）', /button\{transition:transform \.1s ease, opacity \.12s ease;\}/.test(cssBlock) && /button:active\{transform:scale\(\.97\);\}/.test(cssBlock));
@@ -699,13 +720,13 @@ T('图片查看按钮避开安全区', /\.img-view-x\{position:absolute; top:cal
 
 
 // ---- v0.4.7 追加：上下文长度单位 k/m + 自动总结百分比 ----
-T('上下文长度支持 k / m 单位', /function normalizeCtxLen\(v\)\{/.test(script) && /\(\[km\]\)\?/.test(script) && /if\(m\[2\] === 'k'\) n \*= 1000;/.test(script) && /else if\(m\[2\] === 'm'\) n \*= 1000000;/.test(script));
-T('上下文长度大小写与逗号都能处理', /\.trim\(\)\.toLowerCase\(\)\.replace\(\/\[,\\s，\]\/g, ''\)/.test(script));
-T('自动总结改为百分比 50 / 75 / 100', /var SUM_PCTS = \[50, 75, 100\];/.test(script) && /data-t="50">50%<\/button>/.test(html) && /data-t="75">75%<\/button>/.test(html) && /data-t="100">100%<\/button>/.test(html));
+T('上下文长度支持 k / m 单位', limit("1.2k")===1200 && limit("2m")===2000000);
+T('上下文长度大小写与逗号都能处理', limit(" 1,0，0 K ")===100000 && limit("2M")===2000000);
+T('自动总结改为百分比 50 / 75 / 100', [50,75,100].every(n=>load({autoSummary:n}).autoSummary===n && html.includes('data-t="'+n+'">'+n+'%')));
 T('autoSumLimit 按上下文长度换算', /function autoSumLimit\(cv\)\{ return Math\.round\(ctxLenOf\(cv\) \* \(cv && cv\.autoSummary \? cv\.autoSummary : 0\) \/ 100\); \}/.test(script));
 T('触发点用 autoSumLimit', /estimateContextTokens\(cv\) >= autoSumLimit\(cv\)/.test(script));
-T('老版本绝对字数自动换算成百分比', /function normalizeAutoSummary\(v, cv\)\{/.test(script) && /var pct = Math\.round\(n \/ ctxLenOf\(cv\) \* 100\);/.test(script));
-T('load / importBackup 都换算', /cv\.autoSummary = normalizeAutoSummary\(cv\.autoSummary, cv\);/.test(script) && /conv\.autoSummary = normalizeAutoSummary\(conv\.autoSummary, conv\);/.test(script));
+T('老版本绝对字数自动换算成百分比', load({ctxLen:40000,autoSummary:30000}).autoSummary===75);
+T('load / importBackup 都换算', [load,restore].every(f=>f({autoSummary:99000}).autoSummary===75));
 T('总结里的文案显示百分比与大约字数', /「上下文长度」的 '\+cv\.autoSummary\+'%（约 '\+fmtTokens\(autoSumLimit\(cv\)\)\+' 字）/.test(script));
 
 // ---- v0.4.7 追加：安卓系统栏适配 ----
@@ -733,7 +754,7 @@ T('垃圾桶列表也能滚动', /.trash-list\{flex:1 1 auto; min-height:0;/.tes
 // ---- 3 私聊开场白 ----
 T('智能体页签有开场白输入框与重发按钮', /data-pane="agent"[\s\S]{0,4000}id="dmFirstMes"/.test(html) && /id="btnDmFirstMes"/.test(html));
 T('sendFirstMes 把开场白作为 TA 的第一条消息', /function sendFirstMes\(cv, ai\)\{/.test(script) && /cv\.history\.push\(\{ id:seq\+\+, speakerId:ai\.id, speaker:ai\.name, role:'ai', text:t, status:'done' \}\);/.test(script));
-T('新建私聊时有开场白就先开口', /if\(ai\.firstMes && ai\.firstMes\.trim\(\)\) sendFirstMes\(cv, ai\);/.test(script));
+T("新建会话不再预填角色和人设",!/(DEFAULT_CHARS|AUTO_NAMES|DEFAULT_PERSONA)/.test(script) && run("new",{mode:"dm"}).value.chars.length===0);
 T('开场白随会话保存', /ai\.firstMes = \$\('dmFirstMes'\)\.value\.trim\(\);/.test(script) && /\$\('dmFirstMes'\)\.value = ai \? \(ai\.firstMes \|\| ''\) : '';/.test(script));
 
 // ---- 5 删除确认改用应用内弹窗 ----
@@ -758,9 +779,9 @@ T('简介不再出现「纯浏览器本地运行」', !/纯浏览器本地运行
 T('返回键优先关掉图片查看浮层', /function nativeBack\(\)\{[\s\S]{0,300}if\(iv && !iv\.classList\.contains\('hidden'\)\)\{ closeImgView\(\); return; \}/.test(script));
 
 // ---- 9 费用按接口真实用量 ----
-T('回复请求带 stream_options.include_usage', /stream:true, stream_options:\{ include_usage:true \}/.test(script));
+T('回复请求带 stream_options.include_usage', on.stream && on.stream_options.include_usage===true);
 T('不认 stream_options 的接口会重试一次', /if\(res\.status === 400 && body\.stream_options\) return postReq\(false\);/.test(script) && /if\(!withUsage\) delete payload\.stream_options;/.test(script));
-T('解析流末尾的 usage', /if\(j\.usage && typeof j\.usage\.prompt_tokens === 'number'\) usage = j\.usage;/.test(script));
+T('解析流末尾的 usage', run("stream",{lines:['data: {"usage":{"prompt_tokens":17}}']}).usage.prompt_tokens===17);
 T('用量累加到会话', /function addUsage\(cv, j\)\{/.test(script) && /cv\.usageIn = \(cv\.usageIn \|\| 0\) \+ Math\.max\(0, i\)/.test(script) && /cv\.usageCalls = \(cv\.usageCalls \|\| 0\) \+ 1;/.test(script));
 T('消息上记录本条用量', /function recordUsage\(cv, msg, u\)\{/.test(script) && /msg\.usage = \{ in:i, out:o \};/.test(script));
 T('后台调用（记忆 / 时间线 / 总结 / 压缩 / 日历）也计入', (script.match(/addUsage\(cv, j\);/g) || []).length >= 5);
@@ -772,9 +793,9 @@ T('转场角色常量与工厂函数', /var TRANS_NAME = '转场';/.test(script)
 T('群聊 / 故事必定有一个转场角色（私聊没有）', /function ensureTransChar\(cv\)\{\s*if\(!cv \|\| cv\.mode === 'dm'\) return null;/.test(script));
 T('转场角色不可删除', /function deleteChar\(c\)\{\s*if\(!c \|\| c\.isTrans\) return;/.test(script));
 T('转场角色不提炼记忆、不进关系图', /function updateMemory\(c, cv\)\{\s*if\(isTransChar\(c\)\) return;/.test(script) && /if\(!isTransChar\(c\) && c\.name && names\.indexOf\(c\.name\) === -1\)/.test(script));
-T('转场不靠 @ 触发，只能手动点选', /if\(!c\.name \|\| isTransChar\(c\)\) return;   \/\/ 「转场」不靠 @ 触发/.test(script));
-T('选中转场后它排第一个回复', /var ti = -1;\s*for\(var k=0;k<targets\.length;k\+\+\)\{ if\(isTransChar\(targets\[k\]\)\)\{ ti = k; break; \} \}\s*if\(ti > 0\)\{ var tt = targets\.splice\(ti, 1\)\[0\]; targets\.unshift\(tt\); \}/.test(script));
-T('转场有独立提示词（不扮演角色）', /function buildTransMessages\(cv\)\{/.test(script) && /你不是故事里的角色，不参与对话，也不属于任何一方。/.test(script));
+T('转场不靠 @ 触发，只能手动点选', run("targets",{chars,text:"@转场"}).targets.length===0);
+T('选中转场后它排第一个回复', run("targets",{chars,selected:[2,1]}).targets.join()==="0,1");
+T('转场有独立提示词（不扮演角色）', transition.includes("你不是故事里的角色") && transition.includes("剧情转场"));
 T('转场只暴露「转场风格」与「发言格式」', /id="transModal"/.test(html) && /id="transStyle"/.test(html) && /id="transFormat"/.test(html) && /if\(isTransChar\(c\)\)\{ openTransEdit\(c\); return; \}/.test(script));
 T('转场成员行没有删除按钮、也没有在场开关', /row\.classList\.add\('member-row-trans'\);/.test(script) && /data-act="edit" title="设置转场风格与发言格式"/.test(script));
 T('转场默认风格与格式有兜底', /function transStyleOf\(c\)\{/.test(script) && /function transFormatOf\(c\)\{/.test(script) && /var TRANS_STYLE_DEFAULT = /.test(script));
@@ -814,9 +835,9 @@ T('超预算时明确提示而不是静默丢图', /这个聊天的图片已接�
 
 // ---- 上下文 token 估算校准 ----
 T('上下文估算拆出纯字数函数', /function contextChars\(cv\)\{/.test(script) && /function estimateContextTokens\(cv\)\{\s*return Math\.max\(1, Math\.round\(contextChars\(cv\) \* tokRatioOf\(cv\)\)\);/.test(script));
-T('用接口回报的真实用量校准字数→token 比例', /function calibrateTokRatio\(cv, chars, pt\)\{/.test(script) && /var r = pt \/ chars;/.test(script) && /cv\.tokRatio = Math\.round\(\(old \* 0\.7 \+ r \* 0\.3\) \* 1000\) \/ 1000;/.test(script));
+T('用接口回报的真实用量校准字数→token 比例', run("calibration",{chars:1000,tokens:500,ratio:1})===0.85);
 T('生成回复时记录本次上下文字数并校准', /var promptChars = contextChars\(cv\);/.test(script) && /calibrateTokRatio\(cv, promptChars, Number\(usage\.prompt_tokens\) \|\| 0\);/.test(script));
-T('tokRatio 在 load 与 importBackup 都归一化', (script.match(/cv\.tokRatio = 0;/g) || []).length === 1 && (script.match(/conv\.tokRatio = 0;/g) || []).length === 1);
+T('tokRatio 在 load 与 importBackup 都归一化', [load,restore].every(f=>f({tokRatio:3}).tokRatio===0 && f({tokRatio:1.25}).tokRatio===1.25));
 
 // ---- 更新日志按「新增 / 修复 / 优化」分类 ----
 T('更新日志支持分类小标题渲染', /if\(it\.charAt\(0\) === '#'\) return '<li class="cl-cat">' \+ it\.slice\(1\) \+ '<\/li>';/.test(script));
@@ -827,7 +848,7 @@ T('v0.4.9 更新日志按三类书写', /'#新增'/.test(script) && /'#修复'/.
 (function(){
   const rd = p => fs.readFileSync(path.join(ROOT, p));
   // electron 工程在仓库外面（仓库同级），CI 的干净克隆里没有它 —— 有才查
-  const copyHtmlPath = path.join(ROOT, '..', 'electron', 'scripts', 'copy-html.js');
+  const copyHtmlPath = path.join(ROOT, 'electron', 'scripts', 'copy-html.js');
   if(fs.existsSync(copyHtmlPath)){
     const copyHtml = fs.readFileSync(copyHtmlPath, 'utf8');
     T('electron copy-html 不再写死旧项目路径', copyHtml.indexOf('claude project') === -1 && /DREAMCHAT_INDEX/.test(copyHtml) && /build\.config\.json/.test(copyHtml));

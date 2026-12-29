@@ -1,0 +1,7 @@
+* text=auto
+*.bat text eol=crlf
+*.rs text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.html text eol=lf
+src/prompts/*.txt text eol=lf

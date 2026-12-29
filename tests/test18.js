@@ -264,10 +264,10 @@ async function t6(){
   $(d, '#btnAbout').click();
   const rows = d.querySelectorAll('#clList .cl-row');
   T('T6 更新日志第一行 = 当前版本', rows.length > 0 && rows[0].textContent.indexOf(APPVER) >= 0);
-  ['0.5.0','0.4.9','0.4.8','0.4.7','0.4.6'].forEach(function(version, i){
+  ['0.5.1','0.5.0','0.4.9','0.4.8','0.4.7','0.4.6'].forEach(function(version, i){
     T('T6 更新日志第 ' + (i+2) + ' 行 v' + version, rows.length > i+1 && rows[i+1].textContent.includes(version));
   });
-  rows[0].click();   // 打开最新一版详情：新增 / 修复 / 优化 三个分类小标题
+  rows[1].click();   // 0.5.1 含三种分类
   const cats = d.querySelectorAll('#logDetail .cl-cat');
   T('T6 更新日志按新增 / 修复 / 优化分组', cats.length === 3 && cats[0].textContent === '新增' && cats[1].textContent === '修复' && cats[2].textContent === '优化');
   T('T6 分类小标题不显示 # 号', d.querySelector('#logDetail').textContent.indexOf('#新增') === -1);
@@ -354,8 +354,8 @@ async function t8(){
   T('T8 主页「＋」菜单里有续写剧情', !!d.querySelector('#newConvMenu [data-act="continue"]'));
   d.querySelector('#newConvMenu [data-act="continue"]').click();
   T('T8 续写剧情弹窗打开', !$(d, '#contModal').classList.contains('hidden'));
-  T('T8 弹窗里有三种模式可选', d.querySelectorAll('input[name="contMode"]').length === 3);
-  T('T8 默认选群聊', d.querySelector('input[name="contMode"]:checked').value === 'chat');
+  T('T8 续写提供群聊和私聊', d.querySelectorAll('input[name="contMode"]').length === 2);
+  T('T8 默认选群聊', d.querySelector('input[name="contMode"]:checked').value === 'story');
   T('T8 三个精炼度输入默认值', $(d, '#contCharLen').value === '200' && $(d, '#contWorldLen').value === '300' && $(d, '#contPlayerLen').value === '150');
   T('T8 总结精炼度默认 200', $(d, '#contSummaryLen').value === '200');
   T('T8 人称单选默认第一人称', d.querySelector('input[name="contPer"]:checked').value === 'first');
@@ -376,7 +376,7 @@ async function t8(){
   const all = allConvs(w);
   T('T8 新建了一个会话（不是在原来的会话上改）', all.length === before + 1);
   const cv = all[all.length - 1];
-  T('T8 新会话是群聊', cv.mode === 'chat');
+  T('T8 新会话是群聊', cv.mode === 'story');
   T('T8 新会话成员 2 位 + 转场角色', realChars(cv).length === 2 && hasTrans(cv));
   T('T8 成员角色分级生效', firstReal(cv).name === '萧尘' && firstReal(cv).role === 'main' && realChars(cv)[1].role === 'minor');
   T('T8 成员人设/记忆/关键词写入', firstReal(cv).persona.indexOf('血仇') >= 0 && firstReal(cv).memory.indexOf('灭门') >= 0 && firstReal(cv).keywords[0].key === '血仇');
@@ -516,23 +516,23 @@ async function t10(){
   });
   const w = dom.window, d = w.document;
   const convs0 = JSON.parse(w.localStorage.getItem('ds_convs'));
-  T('T10 新用户自带默认群聊', Array.isArray(convs0) && convs0.length >= 1 && convs0[0].mode === 'chat');
+  T('T10 新用户自带默认群聊', Array.isArray(convs0) && convs0.length >= 1 && convs0[0].mode === 'story' && convs0[0].chars.length===0);
 
   // --- 主页＋菜单改名 ---
   $(d, '#btnNewConv').click();
   const menu = $(d, '#newConvMenu');
   T('T10 ＋菜单打开', !menu.classList.contains('hidden'));
   const labels = [].map.call(menu.querySelectorAll('.menu-item'), function(b){ return b.textContent.trim(); });
-  T('T10 菜单含新建群聊/私聊/故事', labels.indexOf('新建群聊') >= 0 && labels.indexOf('新建私聊') >= 0 && labels.indexOf('新建故事') >= 0);
+  T('T10 菜单含新建私聊和群聊，不重复提供故事', labels.indexOf('新建群聊') >= 0 && labels.indexOf('新建私聊') >= 0 && labels.indexOf('新建故事') < 0);
 
   // --- 新建私聊 ---
   menu.querySelector('[data-act="dm"]').click();
   const dmCv = JSON.parse(w.localStorage.getItem('ds_convs')).find(function(c){ return c.mode === 'dm'; });
-  T('T10 私聊会话已创建', !!dmCv && dmCv.chars.length === 1);
+  T('T10 私聊会话已创建', !!dmCv && dmCv.chars.length === 0);
   T('T10 私聊无下轮选择', Array.isArray(dmCv.selectedNext) && dmCv.selectedNext.length === 0);
   T('T10 body.dm 已切换', d.body.classList.contains('dm'));
   T('T10 私聊隐藏人物但保留工具',w.getComputedStyle($(d,'#btnChipExpand')).display === 'none' && w.getComputedStyle($(d,'#fabWrap')).display !== 'none');
-  T('T10 headerSub 显示智能体名', $(d, '#headerSub').textContent === dmCv.chars[0].name);
+  T('T10 headerSub 空白会话提示', $(d, '#headerSub').textContent === '未设置智能体');
   T('T10 私聊设置为带名称的图标', $(d, '#btnGroupSettings').getAttribute('aria-label') === '私聊设置' && !!$(d,'#btnGroupSettings svg') && !$(d,'#btnGroupSettings').textContent);
   T('T10 FAB 关系隐藏、附件显示', $(d, '#fabMenu [data-act="rel"]').style.display === 'none' && $(d, '#fabMenu [data-act="attach"]').style.display !== 'none');
   T('T10 私聊提示文字不含多人回复', $(d, '#inputHint').textContent.indexOf('多人回复') === -1);
@@ -544,9 +544,13 @@ async function t10(){
   T('T10 智能体页签可见', !!tAgent && tAgent.style.display !== 'none');
   T('T10 AI成员页签隐藏', $(d, '#gsTabs [data-tab="members"]').style.display === 'none');
   T('T10 群设置里已无续写剧情页签', !$(d, '#gsTabs [data-tab="continue"]'));
-  T('T10 智能体表单填充完整', $(d, '#dmName').value === dmCv.chars[0].name && !!$(d, '#dmPersona') && !!$(d, '#dmMemory') && !!$(d, '#dmKeywords') && !!$(d, '#dmKwAdd') && !!$(d, '#dmAutoMem') && !!$(d, '#dmAvPreview'));
+  T('T10 智能体表单填充完整', $(d, '#dmName').value === '' && $(d, '#dmPersona').value==='' && !!$(d, '#dmMemory') && !!$(d, '#dmKeywords') && !!$(d, '#dmKwAdd') && !!$(d, '#dmAutoMem') && !!$(d, '#dmAvPreview'));
   T('T10 智能体页签默认选中', !$(d, '.gs-pane[data-pane="agent"]').classList.contains('hidden'));
-  $(d, '#gsClose').click();
+  $(d,'#dmName').value='雨晴';
+  $(d,'#dmPersona').value='车站售票员';
+  $(d,'#gsSave').click();
+  const manual=allConvs(w).find(c=>c.mode==='dm');
+  T('T10 保存后才创建唯一私聊角色',manual.chars.length===1 && manual.chars[0].persona==='车站售票员' && $(d,'#headerSub').textContent==='雨晴');
 
   // --- 私聊发消息：AI 用一对一系统提示词回复 ---
   streamQueue.push(['data: {"choices":[{"delta":{"content":"你好！我是"},"index":0}]}\n\ndata: {"choices":[{"delta":{"content":"你的私聊AI"},"index":0}]}\n\ndata: [DONE]\n\n']);
@@ -558,7 +562,19 @@ async function t10(){
 
   // --- 切回群聊：下轮对话展开按钮 ---
   $(d, '#btnNewConv').click();
-  $(d, '#newConvMenu [data-act="new"]').click();
+  $(d, '#newConvMenu [data-act="story"]').click();
+  T('T10 新群聊无角色', allConvs(w).at(-1).chars.length===0);
+  $(d,'#btnGroupSettings').click();
+  $(d,'#gsAddChar').click();
+  T('T10 新增角色没有预填', !$(d,'#emName').value && !$(d,'#emPersona').value);
+  $(d,'#emCancel').click();
+  T('T10 取消不留下空角色',allConvs(w).at(-1).chars.length===0);
+  $(d,'#gsAddChar').click();
+  $(d,'#emName').value='旅客';
+  $(d,'#emSave').click();
+  $(d,'#gsSave').click();
+  const freshGroup=allConvs(w).at(-1);
+  T('T10 手动添加后保留转场工具',hasTrans(freshGroup) && realChars(freshGroup).length===1 && firstReal(freshGroup).name==='旅客');
   T('T10 新建群聊后 body.dm 移除', !d.body.classList.contains('dm'));
   T('T10 群聊 chip-row 显示', w.getComputedStyle($(d, '.chip-row')).display !== 'none');
   const exp = $(d, '#chipExpandBox');
@@ -620,6 +636,7 @@ async function t11(){
   // --- 私聊附件：超过 3 万字不截断 ---
   $(d, '#btnNewConv').click();
   $(d, '#newConvMenu [data-act="dm"]').click();
+  $(d,'#btnGroupSettings').click(); $(d,'#dmName').value='旅客'; $(d,'#gsSave').click();
   T('T11 新建私聊 body.dm', d.body.classList.contains('dm'));
   const big = new Array(40001).join('字');  // 40000 字
   const f = new w.File([big], 'long.txt', { type:'text/plain' });
@@ -877,8 +894,8 @@ async function t16(){
   $(d, '#input').value = '小智，来一段长回复';
   $(d, '#btnSend').click();
   await tick();
-  T('T16 系统提示走强制字数规则', fetchLog.some(function(f){ var m = f.body.messages; return m && String(m[0].content).indexOf('每条回复要写到 300 字左右（允许 ±10% 误差，即 270–330 字之间）') >= 0; }));
-  T('T16 强制字数开启时不带字数范围规则', fetchLog.some(function(f){ var m = f.body.messages; return m && String(m[0].content).indexOf('每条回复') >= 0; }) && !fetchLog.some(function(f){ var m = f.body.messages; return m && String(m[0].content).indexOf('不少于 5 字') >= 0; }));
+  T('T16 系统提示走强制字数规则', fetchLog.some(function(f){ var m = f.body.messages; return m && String(m[0].content).indexOf('整条回复（含神态、台词、旁白）要写到 300 字左右（允许 ±10% 误差，即 270–330 字之间）') >= 0; }));
+  T('T16 强制字数开启时不带字数范围规则', fetchLog.some(function(f){ var m = f.body.messages; return m && String(m[0].content).indexOf('整条回复（含神态、台词、旁白）') >= 0; }) && !fetchLog.some(function(f){ var m = f.body.messages; return m && String(m[0].content).indexOf('不少于 5 字') >= 0; }));
   const msgs1 = getConv(w).history;
   const last1 = msgs1[msgs1.length - 1];
   T('T16 回复按 110%（330）上限收尾', last1.text.length <= 330 && last1.text.length >= 300);
@@ -1054,15 +1071,15 @@ async function t18(){
   T('T18 设置回填剧情时间线', $(d, '#gsWorldMem').value.indexOf('夜风拂过码头') >= 0);
   $(d, '#gsClose').click();
 
-  // --- 主页 ＋菜单：新建攻略 / 新建模拟 占位 ---
+  // 主页菜单
   $(d, '#btnNewConv').click();
   const acts = [].map.call($(d, '#newConvMenu').querySelectorAll('.menu-item'), function(b){ return b.getAttribute('data-act'); });
-  T('T18 菜单顺序 新建故事→攻略→模拟→续写剧情→导入记忆', acts.indexOf('story') >= 0 && acts.indexOf('guide') === acts.indexOf('story') + 1 && acts.indexOf('sim') === acts.indexOf('guide') + 1 && acts.indexOf('continue') === acts.indexOf('sim') + 1 && acts.indexOf('import') === acts.indexOf('continue') + 1);
-  $(d, '#newConvMenu [data-act="guide"]').click();
-  T('T18 点「新建攻略」提示开发中', $(d, '#toast .toast-txt').textContent.indexOf('攻略模式开发中') >= 0);
+  T('T18 仅四个入口',acts.join(',')==='dm,story,continue,import');
+  T('T18 删除攻略',!$(d,'[data-act=guide]'));
+  T('T18 删除模拟',!$(d,'[data-act=sim]'));
   $(d, '#btnNewConv').click();
-  $(d, '#newConvMenu [data-act="sim"]').click();
-  T('T18 点「新建模拟」提示开发中', $(d, '#toast .toast-txt').textContent.indexOf('模拟模式开发中') >= 0);
+
+
 
   // --- 退出确认弹窗（挂原生 exitApp 桩：jsdom 里 window.close() 会销毁文档，改验原生退出路径）---
   const exMod = $(d, '#exitModal');
@@ -1319,6 +1336,7 @@ async function t20(){
   // 私聊模式同样注入
   $(d, '#btnNewConv').click();
   $(d, '#newConvMenu [data-act="dm"]').click();
+  $(d,'#btnGroupSettings').click(); $(d,'#dmName').value='旅客'; $(d,'#gsSave').click();
   fetchLog.length = 0;
   streamQueue.push(['data: {"choices":[{"delta":{"content":"在的。"},"index":0}]}\n\ndata: [DONE]\n\n']);
   jsonQueue.push({ choices:[{ message:{ content:'无新记忆。' } }] });
@@ -1919,6 +1937,7 @@ function t34(){
   const w = dom.window, d = w.document;
   $(d, '#newConvMenu [data-act="dm"]').click();
   $(d, '#btnGroupSettings').click();
+  $(d,'#dmName').value='阿星';
   $(d, '#dmEmojiGrid [data-idx="4"]').click();
   $(d, '#gsTabs [data-tab="world"]').click();
   $(d, '#gsAvTabs [data-tab="upload"]').click();
@@ -2101,6 +2120,37 @@ async function t38(){
   restored.close();
 }
 
+function t39(){
+  const w=boot(win=>{
+    win.localStorage.ds_settings=settingsJson();
+    win.localStorage.ds_cards=JSON.stringify([{id:51,name:'北辰',firstMes:'你好。',persona:'领航员'},{id:52,name:'远星'}]);
+  }).window;
+  const d=w.document;
+  $(d,'#newConvMenu [data-act=dm]').click();
+  $(d,'#input').value='测试';
+  $(d,'#btnSend').click();
+  T('T39 空私聊保留草稿且不发请求',!fetchLog.length && $(d,'#input').value==='测试' && !allConvs(w).at(-1).history.length);
+  T('T39 提示用户先配置智能体',!$(d,'#groupSettingsModal').classList.contains('hidden'));
+  $(d,'#gsImportCardDm').click();
+  $(d,'#cardPickList [data-id="51"]').click();
+  const ai=allConvs(w).at(-1).chars[0];
+  T('T39 空私聊导入角色卡',ai && ai.name==='北辰' && ai.persona==='领航员' && ai.firstMes==='你好。');
+  T('T39 不会误触发覆盖确认',$(d,'#dmCardModal').classList.contains('hidden'));
+  $(d,'#gsSave').click();
+  $(d,'#btnTavern').click();
+  $(d,'#tavernCardPick').click();
+  T('T39 应用内选择资料',!$(d,'#innPicker').classList.contains('hidden') && d.querySelectorAll('.inn-option').length===2);
+  $(d,'#innSearch').value='远';
+  $(d,'#innSearch').dispatchEvent(new w.Event('input'));
+  T('T39 筛选资料',d.querySelectorAll('.inn-option').length===1);
+  $(d,'.inn-option').click();
+  T('T39 选择后保留正确的角色卡',$(d,'#tavernCardPick').value==='52' && $(d,'#innPicker').classList.contains('hidden'));
+  $(d,'#tavernCardPick').click();
+  $(d,'#innSearch').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  T('T39 取消保持选项不变',$(d,'#tavernCardPick').value==='52' && $(d,'#innPicker').classList.contains('hidden'));
+  w.close();
+}
+
 (async function main(){
   await t1();
   await t2();
@@ -2140,6 +2190,7 @@ async function t38(){
   await t36();
   t37();
   await t38();
+  t39();
   console.log('\ntest18: ' + pass + ' pass / ' + fail + ' fail');
   process.exit(fail ? 1 : 0);
 })();

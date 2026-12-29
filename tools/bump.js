@@ -1,12 +1,10 @@
 /* bump.js — 一条命令同步「版本号 + CHANGELOG +（可选）文档版本」，并做一致性校验
  *
- * 为什么要有它：版本号散在六处（index.html / build.gradle 三行 / mobile 两个 package 文件 /
+ * 为什么要有它：版本号散在六处（web/app.js / Cargo.toml / build.gradle 三行 / mobile 两个 package 文件 /
  * electron package.json），手工同步必然漏一处；漏了不会报错，只会让 APK 或安装包版本对不上。
  *
  * 用法
  *   node tools/bump.js --check                      # 只校验：六处是否都等于 APP_VERSION（CI / 测试用）
- *   node tools/bump.js --local --check              # 只处理本工作区的工程，跳过外部工具链
- *   node tools/bump.js --shared --check             # 同时检查交接包和外部 Electron 工程
  *   node tools/bump.js --title "标题" \
  *        --add "新增条目" --fix "修复条目" --opt "优化条目"   # 每个参数可重复，自动 +0.0.1
  *   node tools/bump.js --version 0.5.0 --title "…" …        # 显式指定版本（仍校验逢十进一）
@@ -21,16 +19,11 @@ const fs = require('fs');
 const path = require('path');
 
 const REPO = path.resolve(__dirname, '..');
-const INDEX = path.join(REPO, 'index.html');
+const INDEX = path.join(REPO, 'web', 'app.js');
 const GRADLE = path.join(REPO, 'mobile', 'android', 'app', 'build.gradle');
 const MOBILE_PKG = path.join(REPO, 'mobile', 'package.json');
 const MOBILE_LOCK = path.join(REPO, 'mobile', 'package-lock.json');
-const ELECTRON_PKGS = [path.join(REPO, '..', 'electron', 'package.json')];
-// 交接包优先使用同级快照。独立仓库仍可使用常驻的桌面工具链。
-if(!process.argv.includes('--local') && (!fs.existsSync(ELECTRON_PKGS[0]) || process.argv.includes('--shared'))){
-  ELECTRON_PKGS.push('D:\\electron\\package.json');
-}
-
+const ELECTRON_PKGS = [path.join(REPO, 'electron', 'package.json')];
 const has = function(p){ try{ fs.statSync(p); return true; }catch(e){ return false; } };
 const read = function(p){ return fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''); };   // 去 BOM：Windows 编辑器很容易写出带 BOM 的 json
 const write = function(p, s){ fs.writeFileSync(p, s, 'utf8'); };
@@ -38,7 +31,7 @@ const write = function(p, s){ fs.writeFileSync(p, s, 'utf8'); };
 /* ---------- 取当前状态 ---------- */
 function currentVersion(){
   const m = read(INDEX).match(/var APP_VERSION = '([\d.]+)'/);
-  if(!m) fail('index.html 里找不到 APP_VERSION');
+  if(!m) fail('web/app.js 里找不到 APP_VERSION');
   return m[1];
 }
 function currentTut(){
@@ -85,6 +78,9 @@ const cur = currentVersion();
 if(flag('check')){
   const problems = [];
   const vc = gradleVersionCode();
+  const cargo=(read(path.join(REPO,'Cargo.toml')).match(/^version = "([\d.]+)"/m)||[])[1];
+  if(cargo!==cur) problems.push('Cargo.toml != '+cur);
+  if(!read(path.join(REPO,'index.html')).includes("var APP_VERSION = '"+cur+"'")) problems.push('运行 node tools/build-web.js 重新生成页面');
   const checks = [];
 
   const gradleName = (read(GRADLE).match(/versionName\s+"([\d.]+)"/) || [])[1];
@@ -168,7 +164,7 @@ const entry =
 
 /* 1) index.html：APP_VERSION + CHANGELOG 头部 +（可选）DOCS_VERSION */
 let html = read(INDEX);
-if(html.indexOf("var CHANGELOG = [") < 0) fail('index.html 里找不到 CHANGELOG');
+if(html.indexOf("var CHANGELOG = [") < 0) fail('web/app.js 里找不到 CHANGELOG');
 html = html.replace(/var APP_VERSION = '[\d.]+'/, "var APP_VERSION = '" + target + "'");
 html = html.replace(/(var CHANGELOG = \[[^\n]*\n)/, '$1' + entry);
 if(flag('tut')){
@@ -177,6 +173,8 @@ if(flag('tut')){
   html = html.replace(/var DOCS_VERSION = \d+/, 'var DOCS_VERSION = ' + (t + 1));
 }
 write(INDEX, html);
+const manifest = path.join(REPO,"Cargo.toml");
+write(manifest,read(manifest).replace(/^version = "[\d.]+"/m,'version = "'+target+'"'));
 console.log('[index.html]        APP_VERSION -> ' + target + (flag('tut') ? '，DOCS_VERSION -> ' + (currentTut() + 1) : ''));
 
 /* 2) build.gradle：versionCode +1、versionName、outputFileName */
@@ -198,7 +196,7 @@ console.log('[build.gradle]      versionCode ' + vc + ' -> ' + (vc + 1) + '，ve
   console.log('[' + path.basename(p) + ']'.padEnd(20 - path.basename(p).length) + 'version -> ' + target);
 });
 
-/* 4) Electron package.json（交接包快照 + 常驻工具链，存在才改） */
+/* 4) Electron package.json（仅本工程） */
 ELECTRON_PKGS.forEach(function(p){
   if(!has(p)) return;
   const j = JSON.parse(read(p));
@@ -215,4 +213,4 @@ ELECTRON_PKGS.forEach(function(p){
 });
 
 console.log('\nbump: ' + cur + ' -> ' + target + ' 完成。');
-console.log('下一步：node tests/re-extract.js && node --check tests/check-latest.js && node tests/idcheck.js && node tests/test17.js && node tests/test18.js');
+console.log('下一步请同步 Cargo.lock，重新编译 Rust 核心并生成 index.html。');

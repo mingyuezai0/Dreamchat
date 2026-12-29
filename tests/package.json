@@ -16,6 +16,6 @@
   "author": "mingyuezai0",
   "license": "MIT",
   "dependencies": {
-    "jsdom": "^30.1.2"
+    "jsdom": "29.1.1"
   }
 }

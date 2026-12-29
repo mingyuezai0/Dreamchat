@@ -1,0 +1,24 @@
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+Push-Location $root
+$originalIndex=$env:DREAMCHAT_INDEX
+try {
+    $env:DREAMCHAT_INDEX = Join-Path $root 'index.html'
+    & "$PSScriptRoot\rust.ps1" test --locked
+    & "$PSScriptRoot\rust.ps1" build --target wasm32-unknown-unknown --locked --release
+    node tools/build-web.js
+    if ($LASTEXITCODE) {throw 'Web bundle failed'}
+    node tools/bump.js --check
+    if ($LASTEXITCODE) {throw 'Version mismatch'}
+    npm --prefix tests test
+    if ($LASTEXITCODE) {throw 'Regression tests failed'}
+    if (Test-Path '.work\old.html') {
+        node tests/upgrade.cjs
+        if ($LASTEXITCODE) {throw 'Data upgrade test failed'}
+        node tests/electron-upgrade.cjs
+        if ($LASTEXITCODE) {throw 'Electron upgrade test failed'}
+    }
+} finally {
+    $env:DREAMCHAT_INDEX = $originalIndex
+    Pop-Location
+}

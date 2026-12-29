@@ -9,3 +9,8 @@ Desktop.ini
 
 # 本地备份
 *.bak
+
+# Rust and local QA
+/target/
+/.work/
+/artifacts/
