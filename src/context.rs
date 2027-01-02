@@ -1,5 +1,7 @@
 use crate::{json, list, text, V};
 
+pub const DEFAULT_LIMIT: u64 = 1_000_000;
+
 pub fn limit(v: &V) -> u64 {
     if let Some(n) = v.as_f64() {
         return n.round().clamp(0., 20_000_000.) as u64;

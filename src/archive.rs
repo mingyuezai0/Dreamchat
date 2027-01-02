@@ -66,17 +66,24 @@ pub fn settings(mut v: V) -> V {
     }
     flag(&mut v, "hideChipAvatar", false);
     flag(&mut v, "keepReplyTop", true);
+    flag(&mut v, "webSearch", true);
     temperature(&mut v, "contTemp", 0.7);
-    v["ctxLen"] = json!(context::limit(&v["ctxLen"]));
+    let limit = context::limit(&v["ctxLen"]);
+    v["ctxLen"] = json!(if limit == 0 {
+        context::DEFAULT_LIMIT
+    } else {
+        limit
+    });
     v
 }
 
 // Retain the existing story wire format so even older readers render a group correctly.
 fn canonical_mode(mode: &V) -> &'static str {
-    if mode == "dm" {
-        "dm"
-    } else {
-        "story"
+    match text(mode) {
+        "dm" => "dm",
+        "plain" => "plain",
+        // In 0.5.1 and earlier "chat" was a multi-character group.
+        _ => "story",
     }
 }
 
@@ -131,11 +138,13 @@ impl Sequence {
         for m in array(&mut args, "history")? {
             self.assign(m)?;
         }
+        let plain = args["mode"] == "plain";
         Ok(json!({
             "id":self.fresh(),"mode":canonical_mode(&args["mode"]),"name":args["name"],"chars":args["chars"],"history":args["history"],
             "selectedNext":[],"randomOrder":false,"world":"","worldMem":"","worldMemAt":0,"player":"",
-            "breakPrompt":"","apiKey":"","avatar":null,"autoMemory":true,"summary":"","summaryTs":0,
-            "autoSummary":0,"maxReplyLen":if args["mode"]=="dm"{50}else{150},"minReplyLen":5,"forceLen":0,"forceOn":false,
+            "breakPrompt":"","apiKey":"","avatar":null,"autoMemory":!plain,"summary":"","summaryTs":0,
+            "webSearch":plain,
+            "autoSummary":0,"maxReplyLen":if plain{0}else if args["mode"]=="dm"{50}else{150},"minReplyLen":5,"forceLen":0,"forceOn":false,
             "temperature":0.9,"contTemp":0.7,"thinkLevel":args["think"],"ctxLen":0,"calDate":"",
             "calAt":0,"relations":[],"relationsTs":0,"createdAt":args["now"],"lastActiveAt":args["now"]
         }))
@@ -180,7 +189,21 @@ impl Sequence {
         }
         flag(&mut v, "autoMemory", true);
         v["mode"] = json!(canonical_mode(&v["mode"]));
-        let max = if v["mode"] == "story" { 150 } else { 50 };
+        let plain = v["mode"] == "plain";
+        flag(&mut v, "webSearch", plain);
+        let max = if plain {
+            0
+        } else if v["mode"] == "story" {
+            150
+        } else {
+            50
+        };
+        if plain {
+            v["autoMemory"] = json!(false);
+            v["maxReplyLen"] = json!(0);
+            v["forceOn"] = json!(false);
+            v["autoSummary"] = json!(0);
+        }
         for (k, default) in [("maxReplyLen", max), ("minReplyLen", 5), ("forceLen", 0)] {
             if !v[k].as_f64().is_some_and(|n| n >= 0.) {
                 v[k] = json!(default);
@@ -195,7 +218,10 @@ impl Sequence {
         let total = if limit > 0 {
             limit
         } else {
-            args["global"].as_u64().filter(|n| *n > 0).unwrap_or(128000)
+            args["global"]
+                .as_u64()
+                .filter(|n| *n > 0)
+                .unwrap_or(context::DEFAULT_LIMIT)
         };
         v["autoSummary"] = json!(context::summary_percent(
             v["autoSummary"].as_f64().unwrap_or_default(),
@@ -276,7 +302,7 @@ impl Sequence {
             }
         }
         for w in array(&mut items, "worlds")? {
-            self.entry(w, &args["avatar"], &["world"])?;
+            self.entry(w, &args["worldCover"], &["world"])?;
         }
         Ok(items)
     }

@@ -19,6 +19,55 @@ fn new_conversations_have_no_members() {
 }
 
 #[test]
+fn plain_mode_has_no_character_prompt_or_reply_cap() {
+    let cv = run("new", json!({"mode":"plain","think":"off"}))["value"].clone();
+    assert_eq!(cv["mode"], "plain");
+    assert_eq!(cv["webSearch"], true);
+    assert_eq!(cv["maxReplyLen"], 0);
+    assert_eq!(cv["autoMemory"], false);
+    assert_eq!(cv["chars"], json!([]));
+    for op in ["conversation", "import"] {
+        let result = run(op, json!({"value":cv}));
+        assert_eq!(result["value"]["mode"], "plain");
+        assert_eq!(result["value"]["webSearch"], true);
+    }
+    let messages = run(
+        "messages",
+        json!({"cv":cv, "history":[
+            {"speakerId":"user","text":"找上文提到的红车"},
+            {"speakerId":"assistant","text":"请发图"},
+            {"speakerId":"user","text":"在哪里？","images":[{"url":"data:image/png;base64,ABC"}]}
+        ]}),
+    );
+    assert_eq!(messages.as_array().unwrap().len(), 4);
+    assert_eq!(messages[1]["content"], "找上文提到的红车");
+    assert_eq!(messages[2]["content"], "请发图");
+    assert_eq!(
+        messages[3]["content"][1]["image_url"]["url"],
+        "data:image/png;base64,ABC"
+    );
+}
+
+#[test]
+fn context_and_search_defaults_allow_explicit_overrides() {
+    let settings = run("settings", json!({}));
+    assert_eq!(settings["ctxLen"], 1_000_000);
+    assert_eq!(settings["webSearch"], true);
+    let old = run("settings", json!({"ctxLen":"128K","webSearch":false}));
+    assert_eq!(old["ctxLen"], 128_000);
+    assert_eq!(old["webSearch"], false);
+    for mode in ["chat", "dm", "story"] {
+        let cv = run("conversation", json!({"value":{"mode":mode}}));
+        assert_eq!(cv["value"]["webSearch"], false);
+        let opted = run(
+            "conversation",
+            json!({"value":{"mode":mode,"webSearch":true}}),
+        );
+        assert_eq!(opted["value"]["webSearch"], true);
+    }
+}
+
+#[test]
 fn conversion_is_idempotent_and_keeps_custom_fields() {
     for mode in ["chat", "story", "dm"] {
         let original = json!({"mode":mode,"name":"🌙","id":22,"world":"雨夜","apiKey":"private","maxReplyLen":50,

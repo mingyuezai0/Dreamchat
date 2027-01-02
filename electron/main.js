@@ -1,11 +1,38 @@
 /* 梦语 —— Electron 桌面版主进程
    加载 app/index.html（由 npm run copy 从仓库根目录 index.html 复制而来，保持单文件唯一来源）
    安全基线：contextIsolation + 无 node 集成 + 沙箱 */
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, net } = require('electron');
+const { pathToFileURL } = require('node:url');
 const path = require('path');
 const fs = require('fs');
 
 let win = null;
+const page = path.join(__dirname, 'app', 'index.html');
+
+// Only the packaged top-level page can request searches or isolated, bounded public HTTPS reads.
+function trustedPage(event) {
+  return win && event.sender===win.webContents && event.senderFrame===event.sender.mainFrame &&
+    event.senderFrame.url===pathToFileURL(page).href;
+}
+ipcMain.handle('read-web', (event,url) => {
+  if (!trustedPage(event)) throw Error('Invalid source');
+  return require('./public-page').read(url).catch(()=>'');
+});
+ipcMain.handle('search-web', async (event, engine, query) => {
+  if (!trustedPage(event) ||
+      typeof query !== 'string' || !query.trim() || query.length > 240) throw Error('Invalid search');
+  const base = engine === 'bing' ? 'https://cn.bing.com/search?setlang=zh-hans&q=' :
+               engine === 'rss' ? 'https://www.bing.com/search?format=rss&setlang=zh-hans&cc=cn&q=' :
+               engine === 'duck' ? 'https://html.duckduckgo.com/html/?q=' : null;
+  if (!base) throw Error('Invalid engine');
+  const response = await net.fetch(base + encodeURIComponent(query), {
+    credentials: 'omit', cache: 'no-store', redirect: 'error', headers:{'Accept-Language':'zh-CN,zh;q=0.9,en;q=0.6'}, signal: AbortSignal.timeout(6000)
+  });
+  if (!response.ok) throw Error('Search HTTP ' + response.status);
+  const body = await response.text();
+  if (body.length > 1500000) throw Error('Search response too large');
+  return body;
+});
 
 function createWindow() {
   const iconPath = path.join(__dirname, 'build', 'icon.ico');
@@ -18,6 +45,7 @@ function createWindow() {
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     show: false,   // 页面按已保存的主题画好首帧后再显示，避免先闪白屏
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -40,7 +68,7 @@ function createWindow() {
   if (process.env.DREAMCHAT_SMOKE !== '1') {
     win.once('ready-to-show', () => win.show());
   }
-  win.loadFile(path.join(__dirname, 'app', 'index.html'));
+  win.loadFile(page);
 
   // 冒烟测试钩子：DREAMCHAT_SMOKE=1 时加载完成后自检开屏页是否存在，然后退出
   if (process.env.DREAMCHAT_SMOKE === '1') {

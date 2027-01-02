@@ -31,9 +31,17 @@ pub fn execute(op: &str, mut data: V) -> Result<V, &'static str> {
         "new" | "conversation" | "import" | "library" => archive::records(op, data)?,
         "backup" => {
             let mut cv = data["conv"].take();
-            cv.as_object_mut()
-                .ok_or("会话格式错误")?
-                .shift_remove("apiKey");
+            let fields = cv.as_object_mut().ok_or("会话格式错误")?;
+            // Local profile ids and endpoints have no meaning on the receiving device.
+            for key in [
+                "apiKey",
+                "apiBase",
+                "model",
+                "profileId",
+                "useGlobalKeyModel",
+            ] {
+                fields.shift_remove(key);
+            }
             json!({"__mengyu_backup__":true,"version":1,"app":"梦语","exportedAt":data["now"],"conv":cv})
         }
         "contextLimit" => json!(context::limit(&data)),

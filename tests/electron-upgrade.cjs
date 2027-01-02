@@ -35,11 +35,13 @@ if(!process.versions.electron){
     session.defaultSession.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(_,cb)=>cb({cancel:true}));
     await win.loadFile(file);
     const version=await js("document.querySelector('#aboutVer').textContent");
-    assert.equal(version,step==='legacy'?'v0.5.1':'v'+require('../electron/package.json').version);
+    if(step==='legacy')assert.match(version,/^v0\.5\.[12]$/);
+    else assert.equal(version,'v'+require('../electron/package.json').version);
     if(step==='legacy'){
       await js('('+function(){
         const original=JSON.parse(localStorage.ds_convs)[0];
-        original.mode='chat';
+        if(document.querySelector('#aboutVer').textContent==='v0.5.1')original.mode='chat';
+        if(!original.chars.some(c=>!c.isTrans))original.chars.push({id:70,name:'小智',present:true,persona:'旧角色'});
         original.name='星河车站';
         original.chars.find(c=>!c.isTrans).memory='下次在车站见。';
         original.worldMem='等待末班车';
@@ -59,13 +61,13 @@ if(!process.versions.electron){
         return [cv.name,cv.mode,cv.history.length,cv.worldMem,cv.chars.find(c=>!c.isTrans).memory,
           JSON.parse(localStorage.ds_settings).apiKey,JSON.parse(localStorage.ds_board)[0].text,
           JSON.parse(localStorage.ds_worlds)[0].world,JSON.parse(localStorage.ds_cards)[0].name,
-          JSON.parse(localStorage.ds_trash)[0].data.world,document.querySelector('.story-q')?.textContent];
+          JSON.parse(localStorage.ds_trash)[0].data.world,document.querySelector('#msgList .story-q')?.textContent];
       }.toString()+')()');
       assert.deepEqual(result,['星河车站','story',2,'等待末班车','下次在车站见。','test-local','旧版便签','山川','访客','地图','“车来了。”']);
       if(step==='upgrade'){
         await js("document.querySelector('#btnNewConv').click()");
         assert.deepEqual(await js("Array.from(document.querySelectorAll('#newConvMenu .menu-item'),b=>b.textContent)"),
-          ['新建私聊','新建群聊','续写剧情','导入记忆']);
+          ['新建聊天','新建私聊','新建群聊','续写剧情','导入记忆']);
         await new Promise(r=>setTimeout(r,250));
         fs.writeFileSync(path.join(root,'.work','desktop.png'),(await win.webContents.capturePage()).toPNG());
         win.setContentSize(390,844);

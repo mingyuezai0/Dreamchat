@@ -12,10 +12,11 @@ try {
     if ($LASTEXITCODE) {throw 'Version mismatch'}
     npm --prefix tests test
     if ($LASTEXITCODE) {throw 'Regression tests failed'}
-    if (Test-Path '.work\old.html') {
-        node tests/upgrade.cjs
+    foreach ($baseline in @('.work\old.html','.work\before-053.html')) {
+        if (!(Test-Path -LiteralPath $baseline)) {continue}
+        node tests/upgrade.cjs $baseline
         if ($LASTEXITCODE) {throw 'Data upgrade test failed'}
-        node tests/electron-upgrade.cjs
+        node tests/electron-upgrade.cjs $baseline
         if ($LASTEXITCODE) {throw 'Electron upgrade test failed'}
     }
 } finally {

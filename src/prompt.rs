@@ -61,11 +61,18 @@ fn rules(cv: &V) -> String {
     }
 }
 
-fn message(m: &V) -> V {
+fn message(m: &V, plain: bool) -> V {
     if m["speakerId"] != "user" {
+        if plain {
+            return json!({"role":"assistant","content":text(&m["text"])});
+        }
         return json!({"role":"assistant","content":format!("{}：{}",text(&m["label"]),text(&m["text"]))});
     }
-    let mut content = format!("我：{}", text(&m["text"]));
+    let mut content = if plain {
+        text(&m["text"]).to_owned()
+    } else {
+        format!("我：{}", text(&m["text"]))
+    };
     let file = &m["attach"];
     if yes(&file["name"]) {
         content.push_str(&format!(
@@ -79,7 +86,7 @@ fn message(m: &V) -> V {
         return json!({"role":"user","content":content});
     }
     content.push_str(&format!(
-        "\n\n【用户发来了 {} 张图片，请看图后回应】",
+        "\n\n【用户发来了 {} 张图片。请结合前文和本轮问题理解图片，联系对话中提到的人物、事物和细节。分清画面事实与推测，看不清就说明，不要编造。】",
         images.len()
     ));
     let mut parts = vec![json!({"type":"text","text":content})];
@@ -93,6 +100,13 @@ pub fn build(args: &V) -> V {
     let cv = &args["cv"];
     let member = &args["member"];
     let ctx = list(&args["history"]);
+    if cv["mode"] == "plain" {
+        let mut messages = vec![
+            json!({"role":"system","content":"你是 AI 助手。根据上下文直接回答用户的问题，使用用户的语言。遇到看不到的图片、文件或未核实的信息，如实说明。"}),
+        ];
+        messages.extend(ctx.iter().map(|m| message(m, true)));
+        return V::Array(messages);
+    }
     let story = cv["mode"] != "dm";
     let dm = cv["mode"] == "dm";
     let transition = yes(&member["isTrans"]);
@@ -155,6 +169,9 @@ pub fn build(args: &V) -> V {
     sys.push_str(rest);
     let mut messages = vec![json!({"role":"system","content":sys})];
     let request = if transition {
+        for m in ctx.iter().filter(|m| !list(&m["images"]).is_empty()) {
+            messages.push(message(m, false));
+        }
         let lines = ctx
             .iter()
             .map(|m| {
@@ -173,7 +190,7 @@ pub fn build(args: &V) -> V {
             format!("最近的剧情：\n{lines}\n\n请接着做一次转场。")
         }
     } else {
-        messages.extend(ctx.iter().map(message));
+        messages.extend(ctx.iter().map(|m| message(m, false)));
         let instruction = if !story {
             "接着上面的对话自然回复。只输出你的回复内容。"
         } else if narr {

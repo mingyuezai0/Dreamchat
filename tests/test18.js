@@ -106,13 +106,13 @@ async function t2(){
   $(d, '.conv-item').click();
   const actions = $(d, '.msg[data-id="102"] .msg-actions');
   T('T2 操作栏无 space-between', !!actions && w.getComputedStyle(actions).justifyContent !== 'space-between');
-  const count = $(d, '.msg[data-id="102"] .msg-actions .msg-count');
+  const count = $(d, '.msg[data-id="102"] .msg-side .msg-count');
   ['del','edit','copy','reset'].forEach(function(action){
     const button = actions.querySelector('[data-act="'+action+'"]');
     T('T2 图标操作 '+action, button && button.querySelector('svg') && button.getAttribute('aria-label') && !button.textContent);
   });
   T('T2 字数角标存在', !!count);
-  T('T2 字数角标 margin-left:auto', !!count && w.getComputedStyle(count).marginLeft === 'auto');
+  T('T2 双侧字数都在头像栏', !!count && !!$(d, '.msg.user .msg-side .msg-count') && !actions.querySelector('.msg-count'));
   T('T2 字数 = 消息字数', !!count && count.textContent === '3字');
 }
 
@@ -264,10 +264,10 @@ async function t6(){
   $(d, '#btnAbout').click();
   const rows = d.querySelectorAll('#clList .cl-row');
   T('T6 更新日志第一行 = 当前版本', rows.length > 0 && rows[0].textContent.indexOf(APPVER) >= 0);
-  ['0.5.1','0.5.0','0.4.9','0.4.8','0.4.7','0.4.6'].forEach(function(version, i){
+  ['0.5.2','0.5.1','0.5.0','0.4.9','0.4.8','0.4.7','0.4.6'].forEach(function(version, i){
     T('T6 更新日志第 ' + (i+2) + ' 行 v' + version, rows.length > i+1 && rows[i+1].textContent.includes(version));
   });
-  rows[1].click();   // 0.5.1 含三种分类
+  rows[0].click();   // 0.5.3 含三种分类
   const cats = d.querySelectorAll('#logDetail .cl-cat');
   T('T6 更新日志按新增 / 修复 / 优化分组', cats.length === 3 && cats[0].textContent === '新增' && cats[1].textContent === '修复' && cats[2].textContent === '优化');
   T('T6 分类小标题不显示 # 号', d.querySelector('#logDetail').textContent.indexOf('#新增') === -1);
@@ -708,7 +708,7 @@ async function t12(){
 
 /* ================= T13 v0.4.1 消息重置重做 ================= */
 async function t13(){
-  // --- 场景 A：重置一条 AI 回复（中间位置）→ 删除它与其后消息，按前面剧情让 TA 重新回复 ---
+  // --- 场景 A：重置一条 AI 回复（中间位置）→ 保留后续其他人物及用户的消息 ---
   const domA = boot(function(w){
     w.localStorage.setItem('ds_settings', settingsJson());
     const cv = seedConv();
@@ -717,7 +717,7 @@ async function t13(){
       { id:101, speakerId:'user', speaker:'我', role:'user', text:'你好', time:now, status:'done' },
       { id:102, speakerId:11, speaker:'小智', role:'ai', text:'（旧）第一句回复', time:now, status:'done' },
       { id:103, speakerId:'user', speaker:'我', role:'user', text:'小智，第二句', time:now, status:'done' },
-      { id:104, speakerId:11, speaker:'小智', role:'ai', text:'（旧）第二句回复', time:now, status:'done' }
+      { id:104, speakerId:12, speaker:'小兰', role:'ai', text:'（旧）第二句回复', time:now, status:'done' }
     ];
     w.localStorage.setItem('ds_convs', JSON.stringify([cv]));
   });
@@ -727,10 +727,16 @@ async function t13(){
   $(dA, '.msg[data-id="102"] .msg-actions [data-act="reset"]').click();
   await tick();
   let h = getConv(wA).history;
-  T('T13A 重置 AI 回复后仅剩原首条+新回复', h.length === 2);
-  T('T13A 前面的用户消息保留', h.length === 2 && h[0].id === 101 && h[0].speakerId === 'user');
-  T('T13A 被重置消息及其后旧消息全部删除', h.every(function(m){ return m.id !== 102 && m.id !== 103 && m.id !== 104; }));
-  T('T13A 新回复正确排在剧情之后（不乱序）', h.length === 2 && h[1].speakerId === 11 && h[1].status === 'done' && h[1].text.indexOf('从头再说') >= 0);
+  T('T13A 单条重置保持历史顺序和 ID',h.map(m=>m.id).join()==='101,102,103,104');
+  T('T13A 前面的用户消息保留',h[0].text==='你好');
+  T('T13A 后续人物和用户消息不变',h[2].text==='小智，第二句' && h[3].speakerId===12 && h[3].text==='（旧）第二句回复');
+  T('T13A 目标原位更新',h[1].speakerId===11 && h[1].status==='done' && h[1].text.includes('从头再说'));
+  T('T13A 请求不包含未来消息或重置原文',!JSON.stringify(fetchLog[0].body.messages).match(/第二句|（旧）/));
+  const previous=JSON.stringify(h);
+  wA.fetch=async()=>{throw Error('模拟断网')};
+  $(dA,'.msg[data-id="102"] [data-act=reset]').click();
+  await tick(4);
+  T('T13A 失败保留原文',JSON.stringify(getConv(wA).history)===previous && $(dA,'.msg[data-id="102"] .text').textContent.includes('从头再说'));
 
   // --- 场景 B：重置「我」的消息 → 保留本条、删它之后的旧回复，再按本条前的剧情让 AI 重新回应 ---
   const domB = boot(function(w){
@@ -906,7 +912,7 @@ async function t16(){
   T('T16 点 O 关闭 → forceOn=false 提示恢复字数范围', getConv(w).forceOn === false && $(d, '#toast .toast-txt').textContent.indexOf('恢复使用「字数范围」') >= 0);
   $(d, '#forceCancel').click();
   const fetchMark = fetchLog.length;
-  streamQueue.push(['data: {"choices":[{"delta":{"content":"好了。","index":0}]}\n\ndata: [DONE]\n\n']);
+  streamQueue.push(['data: {"choices":[{"delta":{"content":"好了。"},"index":0}]}\n\ndata: [DONE]\n\n']);
   $(d, '#input').value = '小智，随便说一句';
   $(d, '#btnSend').click();
   await tick();
@@ -932,7 +938,7 @@ async function t16(){
   });
   const w2 = dom2.window, d2 = w2.document;
   $(d2, '.conv-item').click();
-  streamQueue.push(['data: {"choices":[{"delta":{"content":"好，我们北境见。","index":0}]}\n\ndata: [DONE]\n\n']);
+  streamQueue.push(['data: {"choices":[{"delta":{"content":"好，我们北境见。"},"index":0}]}\n\ndata: [DONE]\n\n']);
   $(d2, '#input').value = '小智，准备好就出发';
   $(d2, '#btnSend').click();
   await tick();
@@ -1074,7 +1080,7 @@ async function t18(){
   // 主页菜单
   $(d, '#btnNewConv').click();
   const acts = [].map.call($(d, '#newConvMenu').querySelectorAll('.menu-item'), function(b){ return b.getAttribute('data-act'); });
-  T('T18 仅四个入口',acts.join(',')==='dm,story,continue,import');
+  T('T18 五个入口',acts.join(',')==='plain,dm,story,continue,import');
   T('T18 删除攻略',!$(d,'[data-act=guide]'));
   T('T18 删除模拟',!$(d,'[data-act=sim]'));
   $(d, '#btnNewConv').click();
@@ -1627,6 +1633,7 @@ async function t26(){
 
   // 全局设置：填 1m
   $(d, '#btnSettings').click();
+  T('T26 新模型默认 1M 且可编辑',$(d,'#stCtxLen').value==='1M' && !$(d,'#stCtxLen').disabled);
   $(d, '#stCtxLen').value = '1m';
   $(d, '#stSave').click();
   const gset = JSON.parse(w.localStorage.getItem('ds_settings'));
@@ -1642,7 +1649,7 @@ async function t26(){
   $(d, '#btnSettings').click();
   $(d, '#stCtxLen').value = 'abc';
   $(d, '#stSave').click();
-  T('T26 乱填不报错、回落 0（用默认值）', JSON.parse(w.localStorage.getItem('ds_settings')).ctxLen === 0);
+  T('T26 无效长度回落到 1M', JSON.parse(w.localStorage.getItem('ds_settings')).ctxLen === 1000000);
 
   // 每个聊天：填 500k
   $(d, '#btnGroupSettings').click();
@@ -1672,7 +1679,7 @@ async function t26(){
   });
   const w2 = dom2.window;
   const cv2 = JSON.parse(w2.localStorage.getItem('ds_convs'))[0];
-  T('T26 老版绝对字数换算成百分比（30000 / 128000 ≈ 23% → 50）', cv2.autoSummary === 50);
+  T('T26 老版绝对字数换算成百分比（30000 / 1000000 = 3% → 50）', cv2.autoSummary === 50);
 }
 
 
@@ -1975,43 +1982,42 @@ async function t35(){
   T('T35 保存模型', JSON.parse(w.localStorage.ds_settings).model === 'alpha');
   $(d,'#btnGroupSettings').click();
   $(d,'#gsTabs [data-tab=api]').click();
-  const detect = $(d,'#groupSettingsModal .discover');
-  const models = $(d,'#groupSettingsModal .model-results');
-  const address = $(d,'#gsApiBase');
-  address.value = 'https://other.test/v1';
-  jsonQueue.push({data:[{id:'beta'}]});
-  detect.click();
-  await tick(2);
-  T('T35 无单独 Key 时只查询全局接口', fetchLog[1].url === 'https://api.deepseek.com/v1/models');
-  models.firstChild.click();
-  $(d,'#gsSave').click();
-  T('T35 会话模型可单独选择', getConv(w).model === 'beta' && getConv(w).useGlobalKeyModel);
-  $(d,'#btnGroupSettings').click();
-  $(d,'#gsTabs [data-tab=api]').click();
-  $(d,'#gsApiKey').value = 'dummy';
+  T('T35 会话只选择已存模型',!$(d,'#gsApiBase') && !$(d,'#gsApiKey') && !$(d,'#groupSettingsModal .discover') && $(d,'#gsModel').getAttribute('aria-haspopup')==='dialog');
+  T('T35 旧版未启用的模型保持继承',$(d,'#gsModel').value==='' && $(d,'#gsModel').textContent.includes('alpha'));
+  $(d,'#gsClose').click();
+  $(d,'#btnSettings').click();
+  $(d,'#stAdd').click();
+  const address=$(d,'#stBaseUrl');
+  address.value='https://other.test/v1';
+  $(d,'#stKey').value='dummy';
   jsonQueue.push({data:[{id:'stale'}]});
-  detect.click();
-  address.value = 'https://other.test/v2';
+  trigger.click();
+  address.value='https://other.test/v2';
   address.dispatchEvent(new w.Event('input'));
   await tick(2);
-  T('T35 过期响应无法覆盖新表单', models.hidden && !models.children.length && !detect.disabled);
+  T('T35 过期响应无法覆盖新表单',choices.hidden && !choices.children.length && !trigger.disabled);
   jsonQueue.push({data:[]});
-  detect.click();
+  trigger.click();
   await tick(2);
-  T('T35 单独地址查询，空列表可手填', fetchLog[3].url === 'https://other.test/v2/models' && models.hidden && $(d,'#gsModel').value === 'beta');
+  T('T35 独立接口空列表可手填',fetchLog[2].url==='https://other.test/v2/models' && choices.hidden && !model.value);
+  model.value='beta';
+  $(d,'#stSave').click();
+  $(d,'#btnGroupSettings').click();
+  const profiles=JSON.parse(w.localStorage.ds_settings).profiles;
+  T('T35 两组模型均已保存',profiles.length===2 && profiles[0].model==='alpha' && profiles[1].model==='beta' && profiles[1].apiKey==='dummy');
   const help = $(d,'#groupSettingsModal .help-toggle[aria-label^="开场白"]');
   const list = help.parentElement.nextElementSibling;
   T('T35 开场白说明默认折叠', list.hidden && list.textContent.includes('重发开场白'));
   help.click();
   T('T35 展开开场白说明', !list.hidden && help.getAttribute('aria-expanded') === 'true');
   $(d,'#gsClose').click();
-  T('T35 关闭设置复位提示', list.hidden && models.hidden);
+  T('T35 关闭设置复位提示', list.hidden && choices.hidden);
   w.close();
 }
 
 /* 重启后用实际发出的聊天请求核对模型选择，不只检查表单。 */
 async function t36(){
-  for(const mode of ['chat','story','dm']){
+  for(const mode of ['chat','story','dm','plain']){
     const dom = boot(function(w){
       const cv = seedConv();
       cv.mode = mode;
@@ -2020,14 +2026,17 @@ async function t36(){
       w.localStorage.ds_convs = JSON.stringify([cv]);
     });
     const w = dom.window, d = w.document;
+    const model = 'choice-' + mode;
+    $(d,'#btnSettings').click();
+    $(d,'#stAdd').click();
+    $(d,'#stKey').value='dummy';
+    $(d,'#stBaseUrl').value='https://other.test/v1';
+    $(d,'#stModelText').value=model;
+    $(d,'#stSave').click();
     $(d,'#btnGroupSettings').click();
     $(d,'#gsTabs [data-tab=api]').click();
-    const model = 'choice-' + mode;
-    jsonQueue.push({data:[{id:model}]});
-    $(d,'#groupSettingsModal .discover').click();
-    await tick(2);
-    const select = $(d,'#groupSettingsModal .model-results');
-    select.firstChild.click();
+    $(d,'#gsModel').click();
+    $(d,'#modelOptions button:nth-child(3)').click();
     $(d,'#gsSave').click();
     const snapshot = Object.assign({},w.localStorage);
     w.close();
@@ -2042,14 +2051,13 @@ async function t36(){
       return fetchLog.slice(start).find(req=>req.body.stream);
     }
     const chosen = await send();
-    T('T36 '+mode+' 重启后使用所选模型与全局接口', chosen && chosen.body.model === model && chosen.url === 'https://api.deepseek.com/v1/chat/completions');
+    T('T36 '+mode+' 重启后使用所选模型与对应接口', chosen && chosen.body.model === model && chosen.url === 'https://other.test/v1/chat/completions');
     const tools = Array.from(doc.querySelectorAll('.msg.user .msg-tool'));
     T('T36 '+mode+' 消息操作仅显示图标且有可访问名称', tools.length === 4 && tools.every(b=>b.querySelector('svg') && !b.textContent.trim() && b.getAttribute('aria-label')));
     $(doc,'#btnGroupSettings').click();
     $(doc,'#gsTabs [data-tab=api]').click();
-    $(doc,'#gsModel').value = '';
-    $(doc,'#gsModel').dispatchEvent(new restored.Event('input'));
-    T('T36 '+mode+' 留空使用全局模型时禁止识别',$(doc,'#groupSettingsModal .discover').disabled);
+    $(doc,'#gsModel').click();$(doc,'#modelOptions button').click();
+    T('T36 '+mode+' 会话不可识别模型',!$(doc,'#groupSettingsModal .discover'));
     $(doc,'#gsSave').click();
     const inherited = await send();
     T('T36 '+mode+' 清空后恢复全局模型', inherited && inherited.body.model === 'deepseek-v4-flash' && !getConv(restored).useGlobalKeyModel);
@@ -2165,15 +2173,16 @@ async function t40(){
       calls.push(opts);
       return new Promise(resolve=>{complete=resolve;});
     }}}};
-    win.URL.createObjectURL=()=>{downloads++; return 'blob:test';};
+    // The embedded gallery also creates page-local WebP URLs. Only count export blobs.
+    win.URL.createObjectURL=blob=>{if(blob.type!=='image/webp') downloads++; return 'blob:test';};
   }).window;
   const d=w.document, btn=$(d,'#gsExport'), message=()=>$(d,'#gsTransferMsg').textContent;
-  $(d,'.conv-item').click(); $(d,'#btnGroupSettings').click(); $(d,'#gsTabs [data-tab=transfer]').click();
+  $(d,'.conv-item').click(); $(d,'#btnGroupSettings').click(); $(d,'#gsTabs [data-tab=important]').click();
   btn.click(); btn.click();
   T('T40 安卓只请求一次保存并等待回执',calls.length===1 && btn.disabled && !/已保存|已导出/.test(message()));
   const backup=JSON.parse(calls[0].data);
   T('T40 文件名、历史、角色记忆正确',calls[0].name==='梦语-记忆-星河_码头.json' && backup.__mengyu_backup__ && backup.conv.history[0].text==='车站见' && firstReal(backup.conv).memory==='明天见🌙');
-  T('T40 会话密钥只留在原存档',!calls[0].data.includes('private-test-key') && getConv(w).apiKey==='private-test-key');
+  T('T40 会话密钥只留在本机模型库',!calls[0].data.includes('private-test-key') && !JSON.parse(calls[0].data).conv.profileId && JSON.parse(w.localStorage.ds_settings).profiles.find(p=>p.id===getConv(w).profileId).apiKey==='private-test-key');
   complete({cancelled:true}); await tick(1);
   T('T40 取消不显示成功且可以重试',!btn.disabled && message().includes('取消') && !/已保存|已导出/.test(message()));
   btn.click(); complete({saved:true,name:'新名称 (1).json'}); await tick(1);
@@ -2192,7 +2201,7 @@ async function t40(){
   await tick(1);
   T('T40 角色卡也走原生保存且支持取消',calls.at(-1).name==='梦语-角色卡-小苏.json' && JSON.parse(calls.at(-1).data).__mengyu_card__ && $(d,'#toast .toast-txt').textContent.includes('取消'));
   delete w.Capacitor;
-  $(d,'#btnGroupSettings').click(); $(d,'#gsTabs [data-tab=transfer]').click();
+  $(d,'#btnGroupSettings').click(); $(d,'#gsTabs [data-tab=important]').click();
   let close, written;
   w.showSaveFilePicker=async opts=>({name:opts.suggestedName,createWritable:async()=>({
     write:async blob=>{written=blob;},close:()=>new Promise(resolve=>{close=resolve;})
@@ -2208,6 +2217,235 @@ async function t40(){
   d.addEventListener('click', e=>{ if(e.target.download) e.preventDefault(); });
   btn.click();
   T('T40 旧浏览器发起下载不冒充保存成功',downloads===1 && message().includes('确认') && !/已保存|已导出/.test(message()));
+  w.close();
+}
+
+/* v0.5.3: exercise UI switches and inspect real prompt construction in the embedded Wasm. */
+async function t41(){
+  const w=boot(win=>{win.localStorage.ds_settings=settingsJson();}).window;
+  const d=w.document, click=s=>$(d,s).click(), visible=s=>Array.from(d.querySelectorAll(s)).filter(b=>b.style.display!=='none');
+  const latest=()=>allConvs(w).at(-1);
+  click('#btnNewConv');click('[data-act=plain]');
+  T('T41 无需人物即可聊天',latest().mode==='plain' && !latest().chars.length && !latest().maxReplyLen);
+  T('T41 三种模式联网默认值',latest().webSearch && !getConv(w).webSearch && JSON.parse(w.localStorage.ds_settings).webSearch);
+  T('T41 主页搜索框显示会话数量',$(d,'.conv-filter #convTotal').textContent==='2' && !$(d,'.conv-section'));
+  click('#btnGroupSettings');
+  T('T41 精简设置',visible('#gsTabs button').map(b=>b.dataset.tab).join()==='api,important' && $(d,'#gsTabs .active').dataset.tab==='api');
+  T('T41 API 页显示默认上下文 1M',$(d,'#gsCapabilities').textContent.includes('1M'));
+  click('#gsClose');
+  T('T41 四个聊天工具',visible('#fabMenu .fab-item').map(b=>b.dataset.act).join()==='search,cost,image,attach');
+  let queries=[];
+  w.dreamSearch={request:async(engine,q)=>{
+    queries.push(q);
+    return '<rss><channel><item><title>海岛博物馆</title><link>https://museum.example.org/hours</link><description>周三开馆</description></item>'+
+      '<item><title>无效网址</title><link>javascript:alert(1)</link><description>忽略此项</description></item></channel></rss>';
+  }};
+  async function send(text){
+    streamQueue.push(['data: '+JSON.stringify({choices:[{delta:{content:'答复'.repeat(180)}}]})+'\n\ndata: [DONE]\n\n']);
+    $(d,'#input').value=text; click('#btnSend'); await tick(6);
+    return fetchLog.at(-1).body.messages;
+  }
+  await send('私密话题，不需要查询');
+  T('T41 用户明确不要求搜索时不发检索词',queries.length===0);
+  const messages=await send('搜索 海岛博物馆 开放时间');
+  T('T41 搜索仅传检索词',queries.length===2 && queries.every(q=>q==='海岛博物馆 开放时间'));
+  T('T41 真实摘要进入上下文',messages.some(m=>m.content.includes('周三开馆')) && !JSON.stringify(messages).includes('javascript:'));
+  T('T41 无剧情引导、日期推演、记忆请求和截断',!JSON.stringify(messages).includes('神态') && fetchLog.length===2 && latest().history.at(-1).text.length===360);
+  T('T41 来源可展开、保存、与字数分开',$(d,'.web-sources summary') && latest().history.at(-1).search.results.length===1 && !$(d,'.bubble .msg-count'));
+  click('.web-sources button');
+  T('T41 打开网页需确认',$(d,'#linkDesc').textContent.includes('museum.example.org'));
+  click('#linkCancel');
+  click('#btnGroupSettings');click('#gsWebSearch');click('#gsSave');
+  await send('搜索 这些内容不应外传');
+  T('T41 会话禁用联网',queries.length===2 && !latest().webSearch);
+  click('#btnGroupSettings');click('#gsWebSearch');click('#gsSave');
+  click('#btnSettings');click('#stWebSearch');click('#stSave');
+  await send('搜索 全局禁用');
+  T('T41 全局关闭不覆盖会话偏好',queries.length===2 && latest().webSearch);
+  click('#btnNewConv');click('[data-act=dm]');
+  T('T41 私聊默认不联网',!latest().webSearch);
+  w.close();
+}
+async function t42(){
+  const w=boot(win=>{
+    const cv=seedConv();
+    cv.mode='plain';cv.chars=[];cv.history=Array.from({length:52},(_,i)=>({
+      id:500+i,speakerId:i%2?'assistant':'user',speaker:i%2?'AI':'我',
+      text:i?'第'+i+'句':'第一轮的暗号是云雀',status:'done'
+    }));
+    cv.history[50].images=[{url:'data:image/png;base64,AAAA'}];
+    win.localStorage.ds_settings=settingsJson();
+    win.localStorage.ds_convs=JSON.stringify([cv]);
+  }).window;
+  const d=w.document, click=s=>$(d,s).click();
+  async function ask(){
+    streamQueue.push(['data: {"choices":[{"delta":{"content":"回复"}}]}\n\ndata: [DONE]\n\n']);
+    $(d,'#input').value='联系前文，再看上图。';click('#btnSend');await tick(6);
+    return JSON.stringify(fetchLog.at(-1).body.messages);
+  }
+  const request=await ask();
+  T('T42 默认上下文超过 40 条且保留图文',request.includes('第一轮的暗号是云雀') && request.includes('data:image/png;base64,AAAA') && request.includes('结合前文'));
+  click('#btnSettings');
+  T('T42 文本和图片默认勾选',$(d,'#stImage').checked && $(d,'#stText').checked);
+  click('#stImage');click('#stSave');
+  const noImage=await ask();
+  T('T42 图片开关生效且旧图不丢失',!noImage.includes('base64') && noImage.includes('未接收图片内容') && getConv(w).history[50].images[0].url.endsWith('AAAA'));
+  click('#btnGroupSettings');$(d,'#gsCtxLen').value='50';click('#gsSave');
+  const small=await ask();
+  T('T42 手改长度裁去早期消息但保留原记录',!small.includes('云雀') && small.includes('联系前文') && getConv(w).history[0].text.includes('云雀'));
+  click('#btnSettings');click('#stAdd');
+  T('T42 新增模型独立使用 1M 和双输入',$(d,'#stCtxLen').value==='1M' && $(d,'#stImage').checked);
+  $(d,'#stModelText').value='测试';$(d,'#stCtxLen').value='256K';click('#stDefault');click('#stSave');
+  const set=JSON.parse(w.localStorage.ds_settings);
+  T('T42 切默认保留各自能力与长度',set.model==='测试' && set.ctxLen===256000 && !set.profiles[0].image && set.profiles[0].ctxLen===1000000 && set.profiles[1].image);
+  click('#btnSettings');click('#stRemove');click('#stCancel');
+  T('T42 取消删除不修改存档',JSON.parse(w.localStorage.ds_settings).profiles.length===2);
+  w.close();
+}
+async function t43(){
+  const w=boot(win=>{
+    const cv=seedConv();
+    cv.chars[0].avatar={mode:'emoji',value:'猫'};
+    win.localStorage.ds_settings=settingsJson();
+    win.localStorage.ds_convs=JSON.stringify([cv]);
+  }).window;
+  const d=w.document,click=s=>$(d,s).click();
+  click('#btnGroupSettings');click('#gsMemberList [data-id="11"] [data-act=edit]');click('#emAvReset');click('#emSave');
+  T('T43 只重置所选人物头像',firstReal(getConv(w)).avatar.mode==='portrait' && firstReal(getConv(w)).persona.includes('科学家'));
+  const catalog=require('../web/art/catalog.json');
+  const people=Object.keys(catalog.female).concat(Object.keys(catalog.male));
+  T('T43 头像库保留男女各八个存档标识', ['female','male'].every((kind,i)=>
+    Array.from({length:8},(_,n)=>(i?'m':'f')+'0'+(n+1)).every(id=>Object.hasOwn(catalog[kind],id))));
+  for(const selector of ['#emojiGrid','#dmEmojiGrid','#libEmojiGrid']){
+    const ids=Array.from(d.querySelectorAll(selector+' button img'),img=>img.dataset.art);
+    T('T43 人物选择器按男女分组且图片正确 '+selector,JSON.stringify(ids)===JSON.stringify(people) && d.querySelectorAll(selector+' .portrait-heading').length===2);
+  }
+  click('#gsClose');click('#btnWorlds');click('#btnAddWorld');
+  const cover=$(d,'#libPreview').innerHTML;
+  T('T43 新世界书仅提供书封与上传',$(d,'#libCoverTab').classList.contains('active') && $(d,'#libPortraitTab').hidden && $(d,'#libEmojiGrid').parentNode.classList.contains('hidden'));
+  T('T43 三张书封均与人物头像独立',d.querySelectorAll('#libCoverGrid button').length===3 && Array.from(d.querySelectorAll('#libCoverGrid img')).every(img=>!people.includes(img.dataset.art)));
+  click('#libCoverGrid [data-art=spring]');click('#libAvTabs [data-tab=emoji]');click('#libEmojiGrid button');
+  T('T43 隐藏的人物入口不会改写书封',$(d,'#libPreview img').dataset.art==='spring' && $(d,'#libCoverTab').classList.contains('active'));
+  click('#libAvTabs [data-tab=upload]');click('#libCoverTab');
+  T('T43 切换选项卡保留已选封面',$(d,'#libCoverGrid [aria-pressed=true]').dataset.art==='spring');
+  click('#libAvReset');
+  T('T43 重置封面使用第一张书封',cover.includes('moon') && cover===$(d,'#libPreview').innerHTML && cover!==$(d,'#emPreview').innerHTML);
+  click('#libCoverGrid [data-art=dusk]');
+  $(d,'#libName').value='雾港';$(d,'#libWorld').value='潮汐每天倒流';click('#libSave');
+  T('T43 保存短标识且世界书列表呈现正确的封面',getWorlds(w)[0].avatar.mode==='cover' && getWorlds(w)[0].avatar.value==='dusk' && $(d,'#worldGrid img').dataset.art==='dusk');
+  click('#worldGrid .lib-card');click('#libAvReset');click('#libCancel');
+  T('T43 取消重置不影响已存封面',getWorlds(w)[0].avatar.value==='dusk');
+  click('#btnTavern');$(d,'#deriveCount').value='3';
+  const cast=['灯塔守卫','邮差','修表师'].map(name=>({name,persona:'来自雾港的'+name,keywords:[{key:'同乡',detail:'雾港'}]}));
+  cast[0].gender='男';cast[1].gender='女';cast[2].gender='男';
+  function answer(chars){jsonQueue.push({choices:[{message:{content:JSON.stringify({chars})}}]});click('#btnDeriveCard');}
+  answer([cast[0],cast[1],cast[0]]);await tick(5);
+  T('T43 重名不写入残缺批次',getCards(w).length===0);
+  answer(cast);await tick(5);
+  T('T43 同一本书生成三个独立人物',getCards(w).length===3 && new Set(getCards(w).map(c=>c.id)).size===3 && fetchLog.at(-1).body.messages[1].content.includes('潮汐每天倒流'));
+  T('T43 批量分配人物头像并按性别选取',getCards(w).map(c=>c.avatar.value[0]).join('')==='mfm' && new Set(getCards(w).map(c=>c.avatar.value)).size===3);
+  click('#tavernResult .lib-card:last-child');
+  T('T43 每张生成结果可单独编辑且看不到书封选项',$(d,'#libName').value==='修表师' && $(d,'#libCoverTab').hidden && !$(d,'#libPortraitTab').hidden);
+  click('#libAvReset');click('#libSave');
+  T('T43 角色卡头像重置保留人设',getCards(w)[2].avatar.value===firstReal(getConv(w)).avatar.value && getCards(w)[2].persona.includes('雾港'));
+  w.close();
+}
+
+async function t44(){
+  let targets=[];
+  const w=boot(win=>{
+    const cv=seedConv();
+    cv.mode='dm';cv.webSearch=true;
+    cv.chars[0].avatar={mode:'emoji',value:'X'};
+    win.localStorage.ds_settings=settingsJson();
+    win.localStorage.ds_convs=JSON.stringify([cv]);
+    win.Capacitor={getPlatform:()=>'android',Plugins:{CapacitorHttp:{get:async opts=>{
+      targets.push(opts.url);
+      if(opts.url.includes('bing.com'))return {status:503};
+      return {status:200,data:'<div class="result"><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2Fport">港口</a><a class="result__snippet">港口开放时间有变，港口临时关闭</a></div>'};
+    }}}};
+  }).window;
+  const d=w.document,click=s=>$(d,s).click();
+  click('#btnGroupSettings');click('#dmAvReset');click('#gsSave');
+  T('T44 私聊恢复默认头像并保持姓名',getConv(w).chars[0].avatar.mode==='portrait' && getConv(w).chars[0].name==='小智');
+  streamQueue.push(['data: {"choices":[{"delta":{"content":"今天无法进港。"}}]}\n\n']);
+  $(d,'#input').value='请联网搜索 港口开放时间';click('#btnSend');await tick(8);
+  const reply=getConv(w).history.at(-1);
+  T('T44 安卓原生检索和备用网页引擎',targets.length===2 && reply.search?.results[0]?.url==='https://example.org/port' && JSON.stringify(fetchLog[0].body).includes('港口临时关闭'));
+  T('T44 手动开启私聊搜索后不外发密钥或背景',targets.every(url=>decodeURIComponent(url).endsWith('港口开放时间') && !url.includes('test-key')));
+  const old=JSON.stringify(getConv(w).history);
+  w.Capacitor.Plugins.CapacitorHttp.get=()=>new Promise(()=>{});
+  click('.msg.ai [data-act=reset]');click('#btnSend');await tick(4);
+  T('T44 搜索期间停止重置保留全部原文和来源',JSON.stringify(getConv(w).history)===old && !$(d,'#btnSend').classList.contains('stop'));
+  w.close();
+}
+
+async function t45(){
+  const w=boot(win=>{win.localStorage.ds_settings=settingsJson();}).window;
+  const d=w.document,click=s=>$(d,s).click(),change=(s,v)=>{const el=$(d,s);el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}));};
+  const saved=()=>JSON.parse(w.localStorage.ds_settings);
+  click('#btnSettings');
+  T('T45 已配置的接口默认折叠',$(d,'#stEditor').hidden && $(d,'#stList .provider-name') && !$(d,'#stDeepSearch').checked);
+  click('#stList .provider-name button');
+  T('T45 同接口添加沿用地址和凭据',$(d,'#stKey').value==='test-key' && $(d,'#stBaseUrl').value==='https://api.deepseek.com/v1' && !$(d,'#stModelText').value);
+  change('#stAlias','观星');change('#stModelText','star-2');click('#stFold');
+  T('T45 同接口只有一组，收起时保留草稿',d.querySelectorAll('#stList .provider-block').length===1 && $(d,'#stList').textContent.includes('观星'));
+  click('#stProfiles');change('#modelSearch','不存在的模型');
+  T('T45 筛选空态不含密钥',!$(d,'#modelOptions button') && !$(d,'#modelOptions').textContent.includes('test-key'));
+  change('#modelSearch','STAR-2');click('#modelOptions button');
+  T('T45 选择默认后尚未写回',$(d,'#stProfiles').textContent.includes('观星') && $(d,'#modelDialog').classList.contains('hidden') && saved().model!=='star-2');
+  click('#stTabs [data-tab=ui]');change('#stFontSize','20');click('#stColors [data-color=blue]');click('#stThemeOpts [data-theme=dark]');
+  T('T45 主题切换保留字号和强调色预览',$(d,'#stFontSize').value==='20' && $(d,'#stColors [aria-pressed=true]').dataset.color==='blue');
+  click('#stSave');
+  T('T45 阅读设置与默认模型落盘',saved().model==='star-2' && saved().messageSize===20 && saved().messageColor==='blue');
+  click('#btnSettings');click('#stTabs [data-tab=ui]');click('#stReadReset');
+  T('T45 恢复初始字号和橙色',$(d,'#stFontSize').value==='15' && $(d,'#stColors [aria-pressed=true]').dataset.color==='orange');
+  click('#stCancel');T('T45 取消恢复预览前状态',d.documentElement.style.getPropertyValue('--message-size')==='20px');
+  click('#btnNewConv');click('[data-act=plain]');click('#btnGroupSettings');
+  T('T45 聊天 API 页可直接改名',!!$(d,'[data-pane=api] #gsName') && $(d,'#gsNameLabel').textContent==='会话名称');
+  change('#gsName','新会话名称');click('#gsModel');
+  T('T45 主题选择器支持跟随默认和指定模型',d.querySelectorAll('#modelOptions button').length===3 && $(d,'#modelOptions button').value==='');
+  $(d,'#modelSearch').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  T('T45 Esc 只关模型弹层',$(d,'#modelDialog').classList.contains('hidden') && !$(d,'#groupSettingsModal').classList.contains('hidden'));
+  click('#gsTabs [data-tab=important]');
+  T('T45 重要操作内并列备份清空删除',['gsExport','gsClearRec','gsDelConv'].every(id=>$(d,'[data-pane=important] #'+id)));
+  click('#gsDelConv');T('T45 仍保留删除确认',$(d,'#cmYes').disabled);click('#cmCancel');click('#gsSave');
+  T('T45 改名后主页同步',allConvs(w).at(-1).name==='新会话名称' && $(d,'.conv-item.active').textContent.includes('新会话名称'));
+  const snapshot=Object.assign({},w.localStorage);w.close();
+  const w2=boot(win=>Object.assign(win.localStorage,snapshot)).window;
+  T('T45 重启保留改名和自定义样式',w2.document.documentElement.style.getPropertyValue('--message-size')==='20px' && allConvs(w2).at(-1).name==='新会话名称');
+  w2.close();
+}
+async function t46(){
+  const w=boot(win=>{win.localStorage.ds_settings=settingsJson();}).window;
+  const d=w.document, click=s=>$(d,s).click();click('#btnNewConv');click('[data-act=plain]');
+  const queries=[],pages=[];
+  w.dreamSearch={request:async(engine,q)=>{
+    queries.push(q);
+    if(q==='上海迪士尼乐园 营业时间')return '<rss><channel>'+
+      '<item><title>上海迪士尼儿童乐园的营业时间</title><link>https://other.example.org/</link><description>附近景点还有上海迪士尼乐园，营业时间另见园区公告。</description></item>'+
+      '<item><title>导览</title><link>https://park.example.org/</link><description>上海迪士尼乐园营业时间及开园安排</description></item></channel></rss>';
+    if(engine==='bing')return '<li class="b_algo"><h2><a href="https://unrelated.example.org/">北海公园开放时间</a></h2><p>早上八点开放</p></li>';
+    return '<div class="result"><a class="result__a" href="https://museum.example.org/hours?utm_source=abc">故宫博物院开放时间与门票</a><p class="result__snippet">故宫博物院门票价格及开放时间</p></div>';
+  },read:async url=>{pages.push(url);return '<script>blocked_script</script><main><p>故宫博物院开馆时间为八点半，周一闭馆。'+('更多资料。'.repeat(20))+'</p></main>';}};
+  async function send(text){
+    streamQueue.push(['data: {"choices":[{"delta":{"content":"答复 [1]"}}]}\n\ndata: [DONE]\n\n']);
+    $(d,'#input').value=text;click('#btnSend');await tick(9);return JSON.stringify(fetchLog.at(-1).body.messages);
+  }
+  const input=await send('请联网搜索故宫博物院开放时间，注明来源');
+  T('T46 首引擎不相关时仅采用命中主题的网页',!input.includes('北海公园') && input.includes('八点半') && !input.includes('blocked_script') && pages[0]==='https://museum.example.org/hours');
+  T('T46 来源标出检索词与正文读取状态',$(d,'.web-sources').textContent.includes('已读取正文') && $(d,'.web-sources').textContent.includes('故宫博物院开放时间'));
+  await send('那门票多少钱呢？');T('T46 追问复用已公开的主题',queries.at(-1)==='故宫博物院 门票多少钱');
+  const before=queries.length;await send('搜索 API Key: test-key');T('T46 不发送密钥检索词',before===queries.length);
+  const empty=await send('搜索 南极企鹅栖息地');
+  T('T46 全部无关时拒用错误结果',empty.includes('无法核实') && !empty.includes('北海公园') && !empty.includes('museum.example.org'));
+  const park=await send('帮我查一下 上海迪士尼乐园 营业时间');
+  T('T46 剔除标题指向相似场馆的网页，保留摘要指向目标的导览页',park.includes('park.example.org') && !park.includes('other.example.org') && !pages.includes('https://other.example.org/'));
+  click('#btnSettings');click('#stDeepSearch');click('#stSave');
+  jsonQueue.push({results:[{title:'上海博物馆官方网站',url:'https://museum.example.org/visit',snippet:'上海博物馆参观预约',date:null}]});
+  jsonQueue.push({content:'上海博物馆参观预约指南，每周一休馆。'+'展览资料。'.repeat(20)});
+  const src=await send('搜索 上海博物馆参观预约');
+  T('T46 官方搜索和网页读取按用户选项启用',src.includes('预约指南') && fetchLog.at(-3).url.endsWith('/tools/search') && fetchLog.at(-2).url.endsWith('/tools/fetch'));
   w.close();
 }
 
@@ -2252,6 +2490,12 @@ async function t40(){
   await t38();
   t39();
   await t40();
+  await t41();
+  await t42();
+  await t43();
+  await t44();
+  await t45();
+  await t46();
   console.log('\ntest18: ' + pass + ' pass / ' + fail + ' fail');
   process.exit(fail ? 1 : 0);
 })();

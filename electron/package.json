@@ -1,7 +1,7 @@
 {
   "name": "dreamchat",
   "productName": "梦语",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "梦语 —— 多 AI 群聊与故事写作桌面版（基于 DeepSeek API）",
   "main": "main.js",
   "author": "mingyuezai0",
@@ -30,6 +30,8 @@
     "files": [
       "app/**/*",
       "main.js",
+      "preload.js",
+      "public-page.js",
       "package.json"
     ],
     "win": {

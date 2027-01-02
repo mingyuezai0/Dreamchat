@@ -29,8 +29,8 @@ const bin=run('library',{value:{trash:[null,{},...Array(35).fill({kind:'conv',da
 
 
 // ---- 版本 / CHANGELOG ----
-T('APP_VERSION 0.5.2', /APP_VERSION = '0\.5\.2'/.test(script));
-T('CHANGELOG head v0.5.2', /var CHANGELOG = \[[^\n]*\n\s*\{ v:'0\.5\.2', date:'\d{4}-\d{2}-\d{2}'/.test(script));
+T('APP_VERSION 0.5.3', /APP_VERSION = '0\.5\.3'/.test(script));
+T('CHANGELOG head v0.5.3', /var CHANGELOG = \[[^\n]*\n\s*\{ v:'0\.5\.3', date:'\d{4}-\d{2}-\d{2}'/.test(script));
 T('CHANGELOG v0.4.9 仍保留', /\{ v:'0\.4\.9', date:'\d{4}-\d{2}-\d{2}'/.test(script));
 T('v0.4.9 标题', /title:'存档更可靠 · 图片占用保护 · 更新日志分类'/.test(script));
 T('CHANGELOG v0.4.8 仍保留', /\{ v:'0\.4\.8', date:'2026-09-10'/.test(script));
@@ -50,7 +50,7 @@ T('CHANGELOG v0.4.1 仍保留', /\{ v:'0.4.1', date:'2026-09-03'/.test(script));
 T('CHANGELOG v0.4.0 仍保留', /\{ v:'0.4.0', date:'2026-09-01'/.test(script));
 T('CHANGELOG v0.3.9 仍保留', /\{ v:'0.3.9', date:'2026-09-01'/.test(script));
 T('CHANGELOG v0.3.8 仍保留', /\{ v:'0.3.8', date:'2026-08-31'/.test(script));
-T('文档版本 28', /var DOCS_VERSION = 28;/.test(script));
+T('文档版本 30', /var DOCS_VERSION = 30;/.test(script));
 
 // ---- Req1 编辑框保持原文大小 ----
 T('enterEdit 记录原文高度', /var h = textEl \? textEl\.offsetHeight : 0/.test(script));
@@ -59,9 +59,9 @@ T('enterEdit 设 minHeight 为原文高度', /if\(h > 0\) ta\.style\.minHeight =
 // ---- Req2 操作栏不再均匀拉开 ----
 T('.msg-actions 无 justify-content:space-between', !/\.msg-actions\{[^}]*justify-content:space-between/.test(cssBlock));
 T('.msg-actions 仍为 flex', /\.msg-actions\{[^}]*display:flex/.test(cssBlock));
-T('.msg-count margin-left:auto', /\.msg-count\{[^}]*margin-left:auto/.test(cssBlock));
+T('字数位于头像下方', /\.msg-side\{[^}]*justify-content:space-between/.test(cssBlock));
 T('user 消息操作栏仍右对齐', /\.msg\.user \.msg-actions\{justify-content:flex-end/.test(cssBlock));
-T('手机端 .msg-count 样式仍在', /\.msg-count\{font-size:12px/.test(html));
+T('小屏字数与操作栏分开', /<div class="msg-side">.*msg-count/.test(script) && /\.msg-count\{font-size:10px/.test(cssBlock));
 
 // ---- Req3 关系图 ----
 T('analyzeRelations max_tokens:1200', /max_tokens:1200/.test(script));
@@ -93,15 +93,15 @@ T('btnMeetCard 改为开弹窗', /\$\('btnMeetCard'\)\.addEventListener\('click'
 T('btnMeetWorld 改为开弹窗', /\$\('btnMeetWorld'\)\.addEventListener\('click', function\(\)\{ openMeetModal\('world'\); \}\)/.test(script));
 T('meetCardGo 携带信息调用 runTavern', /meetCardGo'\)\.addEventListener\('click', function\(\)\{[\s\S]{0,300}runTavern\('card', null, info\)/.test(script));
 T('meetWorldGo 携带信息调用 runTavern', /meetWorldGo'\)\.addEventListener\('click', function\(\)\{[\s\S]{0,300}runTavern\('world', null, info\)/.test(script));
-T('runTavern 沿用客人姓名（卡/书）', /if\(info && \(info\.name \|\| ''\)\.trim\(\)\) card\.name = info\.name\.trim\(\)\.slice\(0,20\)/.test(script) && /if\(info && \(info\.name \|\| ''\)\.trim\(\)\) world\.name = info\.name\.trim\(\)\.slice\(0,20\)/.test(script));
+T('生成卡片和世界时沿用客人姓名',script.includes("((info && info.name || '').trim() || obj.name.trim()).slice(0,20)"));
 T('derive 仍两参数调用（配套生成保持不变）', /\$\('btnDeriveWorld'\)\.addEventListener\('click', function\(\)\{[\s\S]{0,200}runTavern\('deriveWorld', c\);/.test(script) && /\$\('btnDeriveCard'\)\.addEventListener\('click', function\(\)\{[\s\S]{0,200}runTavern\('deriveCard', w\);/.test(script));
 T('酒馆关键词沿用 1-3 个说明（未在本次范围）', /给出 1-3 个与该角色相关、容易随剧情发展而变化的关键词/.test(script) && /给出 1-3 个与该世界相关、容易随剧情发展而变化的关键词/.test(script));
 T('renderTavernPicks 存在', /function renderTavernPicks\(\)/.test(script));
-T('结识保存到 cards 与 worlds', /cards\.push\(card\);[\s\S]{0,300}worlds\.push\(world\)/.test(script));
-T('世界书解析关键词', /world = \{ id:seq\+\+, name:obj\.name\.trim\(\)\.slice\(0,20\), avatar:defaultAvatar\(\), world:[\s\S]{0,220}keywords:kw \}/.test(script));
+T('结识保存整组到 cards 或 worlds',script.includes("if(isCard) cards.push.apply(cards,batch); else worlds.push(world);"));
+T('世界书解析关键词', /world=\{id:seq\+\+,name:name,avatar:worldCover\(\),world:.*keywords:kw\}/.test(script));
 T('deriveWorld 注入已有角色卡', /参考的已有角色卡/.test(script));
 T('deriveCard 注入已有世界书', /参考的已有世界书/.test(script));
-T('renderTavernResult 支持单侧 null', /if\(card\)\{[\s\S]{0,800}if\(world\)\{[\s\S]{0,800}box\.innerHTML = html;/.test(script));
+T('酒馆结果逐卡展示',script.includes('(world ? [world] : batch).forEach'));
 T('tavern-derive 选择行样式', /\.tavern-derive-row \.inn-pick\{/.test(cssBlock));
 
 // ---- Req5 世界书导入弹窗 ----
@@ -111,7 +111,7 @@ T('btnImportWorld 改为开弹窗', /\$\('btnImportWorld'\)\.addEventListener\('
 T('txt 导入输入框 accept 三类型', /id="importWorldTextFile" accept="\.txt,\.md,\.markdown"/.test(html));
 T('importWorldText 函数存在（接线智能导入）', /function importWorldText\(file\)\{[\s\S]{0,40}readLibText\(file, 'world'\)/.test(script));
 T('文本导入 10 万字上限（readLibText）', /txt\.length > 100000/.test(script));
-T('原文退化路径按文件名入库（pushRawLib world）', /worlds\.push\(\{ id:seq\+\+, name:base, avatar:defaultAvatar\(\), world:txt\.trim\(\), keywords:\[\] \}\);/.test(script));
+T('原文退化路径按文件名入库（pushRawLib world）', /worlds\.push\(\{ id:seq\+\+, name:base, avatar:worldCover\(\), world:txt\.trim\(\), keywords:\[\] \}\);/.test(script));
 
 // ---- Req5 提取 / 模仿 ----
 T('世界书四按钮 2×2 网格（创建/导入/提取/模仿）', /<div class="panel-actions grid2">\s*<button[\s\S]*?id="btnAddWorld"[\s\S]*?id="btnImportWorld"[\s\S]*?id="btnExtractWorld"[\s\S]*?id="btnMimicWorld"[\s\S]*?<\/div>/.test(html));
@@ -234,7 +234,7 @@ T('attachBar 存在', /id="attachBar"/.test(html));
 T('attachX 移除按钮', /id="attachX" class="attach-x">移除<\/span>/.test(html));
 T('attachFile 隐藏文件输入', /id="attachFile" accept="\.txt,\.md/.test(html));
 T('dmAttach 状态存在', /var dmAttach = null;/.test(script));
-T('send 允许只发附件 / 只发图片', /if\(!text && !\(cv\.mode === 'dm' && dmAttach\) && !pendingImgs\.length\) return;/.test(script));
+T('send 允许只发附件 / 只发图片', /if\(!text && !\(acceptsFiles\(cv\) && dmAttach\) && !pendingImgs\.length\) return;/.test(script));
 T('doSend 附带附件内容', /attach:attach/.test(script));
 T('buildMessages 附件注入上下文', mediaParts[0].text.includes("附件「文件」") && mediaParts[0].text.includes("附件详情"));
 T('appendMsgEl 附件标记渲染', /\.msg-attach/.test(cssBlock) && /m\.attach && m\.attach\.name\) \?/.test(script));
@@ -301,9 +301,9 @@ T('重置定位 idx 且判 <0', /var idx = cv\.history\.indexOf\(m\);[\s\S]{0,90
 T('我的消息重置保留本条、删其后(splice idx+1)', /if\(m\.speakerId === 'user'\)\{[\s\S]{0,200}cv\.history\.splice\(idx \+ 1\)\);/.test(script));
 T('我的消息重置后 runSequence 重新回应本条', /cv\.history\.splice\(idx \+ 1\)\);[\s\S]{0,700}runSequence\(sel\.targets, cv\);/.test(script));
 T('我的消息重置后保存并渲染', /cv\.history\.splice\(idx \+ 1\)\);[\s\S]{0,120}save\(\); renderMsgs\(\); renderConvList\(\);/.test(script));
-T('AI 消息重置删本条及其后(splice idx)', /AI 消息：把这条回复连同它之后的消息一并删除[\s\S]{0,140}cv\.history\.splice\(idx\)\);/.test(script));
-T('AI 消息重置后 generateReply 按此前剧情重说', /cv\.history\.splice\(idx\)\);[\s\S]{0,220}generateReply\(c, cv\)/.test(script));
-T('AI 分支注释说明乱序原因', /否则新回复会被排到旧消息后面，造成消息乱序/.test(script));
+T('AI 消息原位重置',script.includes('runSequence([c], cv, m)') && script.includes('Object.assign(original,msg)'));
+T('AI 消息重置只使用此前剧情',script.includes('cv.history.slice(0,end)'));
+T('AI 消息重置不截断后续历史',!script.slice(script.indexOf('function resetMsg'),script.indexOf('function delMsg')).includes('splice(idx)'));
 
 // ---- Req v0.4.1 私聊智能体导入角色卡 ----
 T('cardPickAction 定义（add/dm）', /var cardPickAction = 'add';[\s\S]{0,120}'dm' 私聊覆盖智能体/.test(script));
@@ -398,8 +398,8 @@ T('AI 整理入库世界书（原文直存或描述≤2000）', /world:\(worldRa
 // 文档按页面核对主题，避免绑定已移除的黑板与旧版位置描述。
 const guideSource = script.slice(script.indexOf('var guidePages = ['), script.indexOf('var panelView ='));
 const topics = {
-  '第一次对话':['识别模型','新建群聊','新建私聊','没有角色','添加 AI 人物','手机','置顶','保存和取消'],
-  '模型与界面':['/models','全局地址与 Key','对话温度','思考等级','low、medium、high、xhigh、max','回到底部','token','启动页'],
+  '第一次对话':['识别模型','新建聊天','新建群聊','新建私聊','没有角色','添加 AI 人物','手机','置顶','保存和取消'],
+  '模型与界面':['/models','跟随默认','设为默认','联网搜索','1M','对话温度','思考等级','low、medium、high、xhigh、max','回到底部','token','启动页'],
   '群聊与成员':['AI成员','在场状态','点选','随机先后','拖动','只读人物详情','重置','字数范围','强制字数','±10%'],
   '剧情与续写':['书本图标','旁白','转场','日历','日期和星期','续写剧情','第一人称','精炼度','生成温度','时间线','关系图'],
   '私聊与附件':['从已有角色卡导入','开场白','重发开场白','最多 5 张','附件'],
@@ -469,7 +469,7 @@ T('nativeBack 主页根层弹退出确认', /\$\('exitModal'\)\.classList\.remov
 T('仅原生平台注册 backButton', /if\(_capApp && window\.Capacitor\.isNativePlatform && window\.Capacitor\.isNativePlatform\(\)\)\{[\s\S]{0,80}_capApp\.addListener\('backButton', function\(\)\{ nativeBack\(\); \}\)/.test(script));
 
 // v0.5.2 统一会话入口
-T("菜单保留私聊、群聊、续写、导入",Array.from(html.matchAll(/class="menu-item" data-act="(.*?)"/g),m=>m[1]).join() === "dm,story,continue,import");
+T("菜单包含聊天、私聊、群聊、续写、导入",Array.from(html.matchAll(/class="menu-item" data-act="(.*?)"/g),m=>m[1]).join() === "plain,dm,story,continue,import");
 T("无攻略和模拟占位",!/新建攻略|新建模拟/.test(guideSource) && !/data-act="(?:guide|sim)"/.test(html));
 T("教程无独立故事入口",!/新建故事|故事设置|小智|小美|阿豪/.test(guideSource));
 
@@ -517,7 +517,7 @@ T('avCropApply 保证图片盖满取景框', /avCrop\.tx = Math\.min\(0, Math\.m
 T('avCropZoomTo 以取景框中心为锚点缩放', /var cx = \(AV_CROP_BOX \/ 2 - avCrop\.tx\) \/ old;/.test(script));
 T('avCropHasAlpha 采样判透明', /function avCropHasAlpha\(img, sx, sy, sw, sh\)\{/.test(script));
 T('有透明走 PNG、无透明铺白底走 JPEG', /if\(!alpha\)\{ cx\.fillStyle = '#ffffff'; cx\.fillRect\(0, 0, AV_CROP_OUT, AV_CROP_OUT\); \}/.test(script));
-T('fileToAvatar 改为走裁剪弹窗', /function fileToAvatar\(file, cb\)\{[\s\S]{0,120}openAvatarCrop\(file, function\(dataUrl\)\{/.test(script));
+T('fileToAvatar 走裁剪弹窗并区分书封', /function fileToAvatar\(file, cb, isBook\)\{[\s\S]{0,120}openAvatarCrop\(file, function\(dataUrl\)\{/.test(script) && script.includes("isBook ? '裁剪封面' : '裁剪头像'"));
 T('所有头像上传统一走 fileToAvatar', /所有头像上传（成员 \/ 群聊 \/ 私聊 \/ 角色卡 \/ 世界书）统一走这里：先裁剪，再回填草稿/.test(script));
 T('裁剪框 CSS 240×240 且 touch-action none', /\.av-crop-box\{[^}]*width:240px[^}]*touch-action:none/.test(cssBlock));
 
@@ -606,7 +606,7 @@ T('收集世界书弹窗标题', /id="meetWorldModal"[\s\S]{0,200}<h3>收集世�
 T('收集世界书弹窗文案', /想收集怎样的世界？可只填一部分/.test(html));
 T('酒馆无库存下拉提示', script.includes('暂无世界书') && script.includes('暂无角色卡'));
 T('酒馆生成提示语改为收集', /客人想收集这样一部世界书：/.test(script));
-T('生成世界书成功 toast 改为收集成功', /showToast\(isCard \? '结识成功：「'\+card\.name\+'」' : '收集成功：世界书《'\+world\.name\+'》'\);/.test(script));
+T('生成世界书成功 toast 改为收集成功',script.includes("'收集成功：世界书《'+world.name"));
 
 // ---- Req5 故事默认头像只留书本 ----
 T('故事使用新版书本头像并兼容旧版', script.includes("var AV_STORY = '<svg viewBox=\"0 0 80 80\"") && script.includes('[OLD_STORY,AV_STORY]'));
@@ -623,7 +623,7 @@ T('html,body 与 button 也去高亮', /html,body\{height:100%; -webkit-tap-high
 // ---- 2 发送图片 ----
 T('「+」菜单有「图片」项', /class="fab-item" data-act="image"[\s\S]{0,400}图片<\/button>/.test(html));
 T('图片项用 lucide image 图标（描线）', /data-act="image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"[\s\S]{0,300}<rect x="3" y="3" width="18" height="18" rx="2"/.test(html));
-T('fab 菜单点击走 imgFile', /else if\(act === 'image'\) \$\('imgFile'\)\.click\(\);/.test(script));
+T('图片入口检查模型能力后选择文件',/act === 'image'[\s\S]{0,180}profileFor\(current\(\)\).image[\s\S]{0,180}\$\('imgFile'\)\.click/.test(script));
 T('有图片预览条与隐藏 file input（可多选）', /id="imgBar"/.test(html) && /id="imgFile" accept="image\/\*" multiple/.test(html));
 T('图片压到 1024 边长 + JPEG 0.85', /var IMG_MAX_SIDE = 1024;/.test(script) && /toDataURL\('image\/jpeg', 0\.85\)/.test(script));
 T('图片入库到消息 images 字段', /images:imgsMeta/.test(script));
@@ -667,10 +667,10 @@ T('启动时调用 fixModalFooters', /^fixModalFooters\(\);/m.test(script));
 // ---- 7 / 8 上下文百分比与上下文长度 ----
 T('总结弹窗右上角有上下文角标', /id="sumCtxPct"/.test(html) && /class="ctx-badge modal-corner" id="sumCtxPct"/.test(html));
 T('ctxPctOf 按上下文长度算百分比', /function ctxPctOf\(cv\)\{/.test(script) && /estimateContextTokens\(cv\) \/ lim \* 1000\) \/ 10/.test(script));
-T('上下文长度：全局 + 每聊天，留空回落', /var DEFAULT_CTX_LEN = 128000;/.test(script) && /function ctxLenOf\(cv\)\{ return normalizeCtxLen\(cv && cv\.ctxLen\) \|\| globalCtxLen\(\); \}/.test(script));
+T('上下文长度按会话和模型回落',script.includes('normalizeCtxLen(cv && cv.ctxLen) || profileFor(cv).ctxLen || DEFAULT_CTX_LEN'));
 T('全局设置模型配置有上下文长度输入框', /<label>上下文长度（字数）<\/label>[\s\S]{0,200}id="stCtxLen"/.test(html));
 T('各模式 API 页有上下文长度输入框', /data-pane="api"[\s\S]{0,1200}id="gsCtxLen"/.test(html));
-T('读写上下文长度', /settings\.ctxLen = normalizeCtxLen\(\$\('stCtxLen'\)\.value\);/.test(script) && /cv\.ctxLen = normalizeCtxLen\(\$\('gsCtxLen'\)\.value\);/.test(script));
+T('读写上下文长度', /p\.ctxLen=normalizeCtxLen\(\$\('stCtxLen'\)\.value\) \|\| DEFAULT_CTX_LEN;/.test(script) && /cv\.ctxLen = normalizeCtxLen\(\$\('gsCtxLen'\)\.value\);/.test(script));
 T('openSummary 刷新百分比', /renderSumMode\(\);\s*updateSumCtxPct\(\);/.test(script));
 
 // ---- 9 剧情日历 ----
@@ -726,7 +726,7 @@ T('自动总结改为百分比 50 / 75 / 100', [50,75,100].every(n=>load({autoSu
 T('autoSumLimit 按上下文长度换算', /function autoSumLimit\(cv\)\{ return Math\.round\(ctxLenOf\(cv\) \* \(cv && cv\.autoSummary \? cv\.autoSummary : 0\) \/ 100\); \}/.test(script));
 T('触发点用 autoSumLimit', /estimateContextTokens\(cv\) >= autoSumLimit\(cv\)/.test(script));
 T('老版本绝对字数自动换算成百分比', load({ctxLen:40000,autoSummary:30000}).autoSummary===75);
-T('load / importBackup 都换算', [load,restore].every(f=>f({autoSummary:99000}).autoSummary===75));
+T('load / importBackup 按 1M 或指定长度换算', [load,restore].every(f=>f({autoSummary:750000}).autoSummary===75 && f({ctxLen:128000,autoSummary:99000}).autoSummary===75));
 T('总结里的文案显示百分比与大约字数', /「上下文长度」的 '\+cv\.autoSummary\+'%（约 '\+fmtTokens\(autoSumLimit\(cv\)\)\+' 字）/.test(script));
 
 // ---- v0.4.7 追加：安卓系统栏适配 ----
@@ -790,7 +790,7 @@ T('拿不到用量时回退估算并说明', /这个接口还没回报真实用�
 
 // ---- 10 剧情转场角色 ----
 T('转场角色常量与工厂函数', /var TRANS_NAME = '转场';/.test(script) && /function makeTransChar\(\)\{/.test(script) && /function isTransChar\(c\)\{/.test(script));
-T('群聊 / 故事必定有一个转场角色（私聊没有）', /function ensureTransChar\(cv\)\{\s*if\(!cv \|\| cv\.mode === 'dm'\) return null;/.test(script));
+T('群聊 / 故事必定有一个转场角色（私聊没有）', /function ensureTransChar\(cv\)\{\s*if\(!cv \|\| cv\.mode !== 'story'\) return null;/.test(script));
 T('转场角色不可删除', /function deleteChar\(c\)\{\s*if\(!c \|\| c\.isTrans\) return;/.test(script));
 T('转场角色不提炼记忆、不进关系图', /function updateMemory\(c, cv\)\{\s*if\(isTransChar\(c\)\) return;/.test(script) && /if\(!isTransChar\(c\) && c\.name && names\.indexOf\(c\.name\) === -1\)/.test(script));
 T('转场不靠 @ 触发，只能手动点选', run("targets",{chars,text:"@转场"}).targets.length===0);
@@ -836,7 +836,7 @@ T('超预算时明确提示而不是静默丢图', /这个聊天的图片已接�
 // ---- 上下文 token 估算校准 ----
 T('上下文估算拆出纯字数函数', /function contextChars\(cv\)\{/.test(script) && /function estimateContextTokens\(cv\)\{\s*return Math\.max\(1, Math\.round\(contextChars\(cv\) \* tokRatioOf\(cv\)\)\);/.test(script));
 T('用接口回报的真实用量校准字数→token 比例', run("calibration",{chars:1000,tokens:500,ratio:1})===0.85);
-T('生成回复时记录本次上下文字数并校准', /var promptChars = contextChars\(cv\);/.test(script) && /calibrateTokRatio\(cv, promptChars, Number\(usage\.prompt_tokens\) \|\| 0\);/.test(script));
+T('生成回复时记录本次上下文字数并校准', /var promptChars=contextChars\(context\);/.test(script) && /calibrateTokRatio\(cv, promptChars, Number\(usage\.prompt_tokens\) \|\| 0\);/.test(script));
 T('tokRatio 在 load 与 importBackup 都归一化', [load,restore].every(f=>f({tokRatio:3}).tokRatio===0 && f({tokRatio:1.25}).tokRatio===1.25));
 
 // ---- 更新日志按「新增 / 修复 / 优化」分类 ----

@@ -52,13 +52,12 @@ try{
   .conv-panel{width:clamp(274px,22vw,342px); flex:none; background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column;}
   .conv-header{display:flex; align-items:center; justify-content:space-between; padding:0 20px; min-height:78px;}
   .brand{font-size:23px; font-weight:700; letter-spacing:2px;}
-  .conv-filter{margin:4px 18px 0; display:flex; align-items:center; gap:9px; background:var(--soft); border:1px solid transparent; border-radius:12px; padding:0 12px; min-height:40px; color:var(--muted);}
+  .conv-filter{margin:4px 18px 12px; display:flex; align-items:center; gap:9px; background:var(--soft); border:1px solid transparent; border-radius:12px; padding:0 12px; min-height:40px; color:var(--muted);}
   .conv-filter svg{width:17px; height:17px; flex:none;}
   .conv-filter input{font-size:13px; color:var(--text); background:transparent; flex:1; min-width:0; border:0; outline:none;}
   .conv-filter:focus-within{border-color:var(--accent);}
   .conv-filter input::placeholder,#input::placeholder{color:var(--muted); opacity:.85;}
-  .conv-section{display:flex; gap:8px; align-items:center; margin:24px 21px 12px; font-size:12px; font-weight:600; color:var(--muted);}
-  #convTotal{font:12px system-ui;}
+  .conv-total{flex:none; font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums;}
   .conv-list{flex:1; overflow-y:auto; padding:2px 12px 12px;}
   .conv-item{display:flex; align-items:center; gap:11px; padding:15px 12px; margin-bottom:5px; border-radius:15px; cursor:pointer; position:relative;}
   .conv-item:hover{background:var(--soft);}
@@ -119,15 +118,22 @@ try{
   .setup-key svg:last-child{width:14px;}
   .setup-key:hover{background:var(--selected);}
   .msg-actions:focus-within{opacity:1;}
-  .msg{display:flex; gap:10px; margin-bottom:16px; max-width:880px; margin-left:auto; margin-right:auto;}
+  .msg{display:flex; gap:7px; margin-bottom:14px; max-width:880px; margin-left:auto; margin-right:auto;}
   .msg.user{flex-direction:row-reverse;}
-  .msg .avatar{width:38px; height:38px; border-radius:50%; overflow:hidden; flex-shrink:0; background:#eef1fb; display:flex; align-items:center; justify-content:center; font-size:19px; box-shadow:0 1px 2px rgba(0,0,0,.06);}
+  .msg.ai{flex-wrap:wrap; row-gap:0;}
+  .msg .bubble .text{max-width:100%; overflow-wrap:anywhere;}
+  .msg.ai .bubble{align-items:flex-start;}
+  .msg.ai .bubble .edit-box{align-self:stretch;}
+  .msg.user .msg-side{gap:0;}
+  .msg.user .msg-side .avatar{width:26px; height:26px; font-size:12px;}
+  .msg.user .bubble .text{padding-block:7px;}
+  .msg .avatar{width:32px; height:32px; border-radius:50%; overflow:hidden; flex-shrink:0; background:#eef1fb; display:flex; align-items:center; justify-content:center; font-size:19px; box-shadow:0 1px 2px rgba(0,0,0,.06);}
   .msg .avatar img{width:100%; height:100%; object-fit:cover;}
   .msg.user .avatar{background:var(--primary); color:#fff; font-weight:700; font-size:13px;}
-  .bubble{max-width:70%; display:flex; flex-direction:column;}
+  .bubble{position:relative; min-width:0; max-width:75%; display:flex; flex-direction:column;}
   .msg.user .bubble{align-items:flex-end;}
   .bubble .name{font-size:12px; color:var(--muted); margin-bottom:4px; padding:0 4px;}
-  .bubble .text{background:#fff; border:1px solid var(--border); border-radius:4px 14px 14px 14px; padding:12px 16px; font-size:15px; line-height:1.8; white-space:pre-wrap; word-break:break-word;}
+  .bubble .text{background:#fff; border:1px solid var(--border); border-radius:4px 14px 14px 14px; padding:6px 10px; font-size:15px; line-height:1.6; white-space:pre-wrap; word-break:break-word;}
   .msg.user .bubble .text{background:var(--primary); color:#fff; border:none; border-radius:14px 4px 14px 14px;}
   .bubble .text.streaming::after{content:'▍'; animation:blink 1s step-start infinite; color:var(--accent);}
   @keyframes blink{50%{opacity:0;}}
@@ -141,7 +147,22 @@ try{
   .msg .msg-actions .msg-tool:is(:hover,:focus-visible){opacity:1; color:var(--accent); background:var(--selected);}
   .msg .msg-actions .msg-tool[data-act=del]:hover{color:var(--danger);}
   .msg-actions button:hover{background:#eef0f5; color:var(--text);}
-  .msg-count{font-size:11px; color:var(--muted); margin-left:auto; padding:0 4px; white-space:nowrap;}   /* 消息字数：随操作栏同一排最右（桌面悬停 / 手机滚入屏幕时随操作栏一起显示） */
+  .msg-side{display:flex; flex:none; flex-direction:column; justify-content:space-between; align-items:center; width:36px; gap:2px;}
+  .msg-count{font-size:10px; line-height:12px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .bubble .status:empty,.bubble .text:empty:not(.streaming){display:none;}
+  .bubble .msg-imgs img{min-width:0; max-width:min(100%,220px); object-fit:contain;}
+  .bubble:has(.edit-box){width:100%;}
+  @media (min-width:781px) and (hover:hover){
+    .bubble .msg-actions:not(:has([data-act=edit-save])){position:absolute; top:100%; left:0; margin:0; z-index:2; background:var(--panel); border-radius:10px; box-shadow:var(--shadow); pointer-events:none;}
+    .msg.user .bubble .msg-actions{left:auto; right:0;}
+    .msg:hover,.msg:focus-within{position:relative; z-index:3;}
+    .msg:is(:hover,:focus-within) .bubble .msg-actions{pointer-events:auto;}
+    .msg:is(:last-child:not(:first-child),:has(.web-sources)) .bubble .msg-actions:not(:has([data-act=edit-save])){top:auto; bottom:100%;}
+  }
+  .web-sources{flex:0 0 calc(100% - 43px); min-width:0; font-size:12px; line-height:1.5; color:var(--muted); margin:4px 0 0 43px; overflow-wrap:anywhere;}
+  .web-sources summary{cursor:pointer; color:var(--accent);}
+  .web-sources button{display:block; text-align:left; font:inherit; color:var(--text); padding:4px 0; overflow-wrap:anywhere;}
+  .web-sources button:hover{text-decoration:underline;}
   .bubble .edit-box{width:100%; min-height:60px; background:var(--panel); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:8px 10px; font-size:14px; line-height:1.6; resize:vertical;}
   .msg.note{justify-content:center;}
   .msg.note .note-text{background:var(--soft); color:var(--muted); font-size:12px; line-height:1.7; padding:6px 14px; border-radius:14px; overflow-wrap:anywhere;}
@@ -766,14 +787,14 @@ try{
     .input-area{padding:10px 12px 14px;}
     .header-actions .text-btn{font-size:13px; padding:6px 9px;}
     .hint{display:none;}
-    .bubble{max-width:84%;}
+    .bubble{max-width:min(84%,calc(100% - 42px));}
     .chip-expand-box{max-width:86vw; min-width:200px;}   /* 手机端展开面板更贴近屏幕 */
     .scroll-down{right:14px;}
     .fab-item{min-height:42px; font-size:14px;}
     .fab-item svg{width:18px; height:18px;}
     body:not(.chat-open) .fab{display:none;}   /* 手机端主页不显示聊天区「＋」，只在聊天里显示 */
     .msg-actions button{padding:5px 10px; font-size:12px;}
-    .msg-count{font-size:12px;}                  /* 字数角标随操作栏一起在消息滚入屏幕时显示 */
+    .msg{margin-bottom:12px; column-gap:6px;}
     #btnSummary{padding:0 5px; gap:0; white-space:nowrap; min-height:40px;}
     .conv-pin{width:36px; height:36px; bottom:4px; right:5px;}
     .chat-header h2{white-space:nowrap; overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; max-width:100%;}   /* 群名/故事名超长从左往右滚动，不再换行 */
@@ -1058,8 +1079,7 @@ try{
   .settings-avatar img{width:100%; height:100%; object-fit:cover;}
   #gsTabs{grid-row:2/4; flex-direction:column; flex-wrap:nowrap; gap:6px; overflow-y:auto; padding:20px 12px; margin:0; background:var(--soft); border-right:1px solid var(--border);}
   #gsTabs button{flex:none; justify-content:flex-start; gap:11px; padding:12px 14px; border-radius:11px; color:var(--text); font-size:14px;}
-  #gsTabs button[data-tab=cleandel]{margin-top:auto; color:var(--danger);}
-  #gsTabs button[data-tab=cleandel].active{background:color-mix(in srgb,var(--danger) 12%,var(--panel));}
+  #gsTabs button[data-tab=important]{margin-top:auto;}
   #groupSettingsModal .modal-body,#groupSettingsModal .modal-actions{grid-column:2; min-width:0;}
   #groupSettingsModal .gs-pane>h4{font-size:16px; margin:0 0 15px; display:flex; align-items:center; justify-content:space-between;}
   #memberCount{font-size:12px; font-weight:500; color:var(--muted);}
@@ -1104,7 +1124,7 @@ try{
     #stThemeOpts button{font-size:12px;}
     #stThemeOpts button::before{height:52px;}
     #groupSettingsModal .modal{display:flex; height:96dvh;}
-    #gsTabs{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:8px; gap:4px; border:0;}
+    #gsTabs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:8px; gap:4px; border:0;}
     #gsTabs button{justify-content:center; padding:9px 0; font-size:12px; border-radius:8px;}
     #gsTabs button svg{display:none;}
     #gsMemberList .member-row{gap:6px; padding:8px;}
@@ -1310,7 +1330,7 @@ try{
     .msg textarea{user-select:text;-webkit-user-select:text;}
     .msg .msg-actions .msg-tool{display:none;}
     .msg .msg-actions{opacity:1;}
-    .msg:is(.user,.narr) .msg-actions:not(:has([data-act=edit-save])){display:none;}
+    .msg .msg-actions:not(:has([data-act=edit-save])){display:none;}
     .composer-tools #btnSend{width:42px;min-width:42px;height:42px;margin:0;}
     #btnSend span,.composer-tools .hint{display:none;}
     #btnSend svg{width:20px;height:20px;}
@@ -1436,6 +1456,158 @@ try{
   }
   @media(max-height:600px){.typing #settingsView .panel-header,.typing #settingsView #stTabs{display:none;}}
 
+  .profile-tools,.capabilities,.derive-options{display:flex; align-items:center; gap:10px;}
+  #stVisionTest{flex:none; height:42px; padding:0 14px; background:var(--soft); color:var(--accent);}
+  .model-select{width:100%; min-width:0; padding:10px 12px; height:44px; font:inherit; font-size:14px; color:var(--text); background:var(--panel); border:1px solid var(--border); border-radius:11px; text-overflow:ellipsis;}
+  .model-select:focus{border-color:var(--accent); outline:2px solid var(--selected);}
+  .profile-tools{justify-content:space-between; margin-top:6px;}
+  .profile-tools button,.reset-avatar{font-size:13px; color:var(--accent); padding:6px 0;}
+  .profile-tools button:disabled{color:var(--muted); cursor:default;}
+  #stRemove:enabled{color:var(--danger);}
+  .capabilities{flex-wrap:wrap; margin-top:18px; font-size:14px; gap:12px;}
+  #settingsView .capabilities label{display:flex; align-items:center; gap:5px; font-weight:400; margin:0; min-height:34px;}
+  .capabilities input{accent-color:var(--accent); width:16px; height:16px; margin:0;}
+  #stVisionTest{margin-left:auto; height:36px; font-size:13px;}
+  .model-status{color:var(--muted); font-size:13px; line-height:1.65; margin:6px 0; overflow-wrap:anywhere;}
+  .avatar-preview{flex-direction:column; gap:4px;}
+  .derive-options{justify-content:space-between; margin:16px 0 8px; padding-top:10px; border-top:1px solid var(--border);}
+  .derive-options .model-select{width:auto; height:36px; padding:4px 9px;}
+  .inn-card .derive-options label{margin:0; padding:0; border:0;}
+  .inn-faces img, .inn-books img, .emoji-grid button img{display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit;}
+  .inn-books i::before{content:none;}
+  #libAvTabs, #avatarTabs{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;}
+  #libAvTabs button[hidden]{display:none;}
+  .avatar-editor .emoji-grid, #groupSettingsModal .avatar-editor .emoji-grid{display:flex; flex-direction:column; gap:7px; container-type:inline-size;}
+  .portrait-heading{color:var(--muted); font-size:12px; font-weight:500;}
+  .portrait-heading:not(:first-child){margin-top:4px;}
+  .portrait-row{display:grid; grid-template-columns:repeat(var(--portraits),minmax(0,1fr)); gap:8px;}
+  @container (max-width:320px){
+    .portrait-row{grid-template-columns:repeat(min(5,var(--portraits)),minmax(0,1fr));}
+    .portrait-row:has(button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr));}
+  }
+  .avatar-editor .emoji-grid button{width:100%; max-width:56px; height:auto; aspect-ratio:1; border-radius:50%;}
+  .avatar-editor .emoji-grid button img{min-width:0; min-height:0;}
+  .avatar-editor .emoji-grid button.selected, .cover-grid .selected img{outline:2px solid var(--accent); outline-offset:2px;}
+  .emoji-grid button:hover img, .cover-grid button:hover img{filter:brightness(1.06);}
+  .cover-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,2vw,14px); padding:5px 2px 0;}
+  .cover-grid button{min-width:0; display:grid; justify-items:center; gap:7px; font-size:12px; color:var(--muted); padding:0;}
+  .cover-grid button.selected{color:var(--accent); font-weight:600;}
+  .cover-grid img{display:block; width:100%; max-width:112px; aspect-ratio:4/5; object-fit:cover; border-radius:4px 10px 10px 4px; box-shadow:var(--shadow);}
+  #libModal.book #libPreview{width:94px; height:110px; border-radius:4px 12px 12px 4px; box-shadow:var(--shadow);}
+  #libModal.book .avatar-preview{flex-direction:row; gap:16px;}
+  #libModal.book #libAvTabs:has([data-tab=cover].active) ~ .avatar-preview #libPreview:has([data-art]){display:none;}
+  #libModal.book #libAvTabs:has([data-tab=cover].active) ~ .avatar-preview:has([data-art]){margin-top:6px;}
+  #libModal.book .avatar-preview:has([data-art=moon]) .reset-avatar{display:none;}
+  .avatar-editor input[type=file]{max-width:100%;}
+  @media(max-width:490px){
+    .avatar-editor .emoji-grid{gap:8px;}
+    .avatar-editor .emoji-grid button{max-width:48px;}
+    .cover-grid button{font-size:clamp(11px,3.1vw,12px);}
+  }
+  #tavernResult .lib-card{width:100%; text-align:left; color:var(--text); background:var(--panel);}
+  #settingsView .preference-block .help-line:not(:has(.switch-row)){margin-bottom:9px;}
+  #tavernResult .lib-card+.lib-card{margin-top:8px;}
+  body.plain #btnSummary{display:none;}
+  @media(max-width:740px){body.plain #gsTabs{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  /* 模型列表、编辑器和两处模型选择共用同一套主题变量。 */
+  .models-heading,.model-head,.reading-line,.font-slider{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .models-heading{margin:24px 0 10px;}
+  .models-heading h4{font-size:15px;margin:0;}
+  #stCount{font-size:13px;color:var(--muted);font-weight:400;}
+  #stAdd,#stFold{background:var(--selected);color:var(--accent);font-size:13px;font-weight:600;border-radius:9px;padding:9px 12px;}
+  #stList{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);}
+  .provider-block{border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+  .provider-name{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:var(--muted);background:var(--soft);}
+  .provider-name span,.model-copy :is(b,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;}
+  .provider-name span{flex:1;}
+  .provider-name button{flex:none;color:var(--accent);font-size:12px;padding:4px;}
+  .model-trigger,.model-row{display:flex;width:100%;min-width:0;align-items:center;gap:12px;text-align:left;padding:14px;color:var(--text);font:inherit;}
+  .model-trigger{border-radius:12px;border:1px solid var(--border);background:var(--field-bg,var(--panel));}
+  .model-trigger:hover,.model-trigger:focus-visible,.provider-block:has([aria-expanded=true]){border-color:var(--accent);}
+  .model-row:focus-visible,.model-trigger:focus-visible,#stColors button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  .model-trigger svg,.model-row svg,.provider-name svg{flex:none;width:17px;height:17px;color:var(--muted);}
+  .model-symbol{width:34px;height:34px;flex:none;display:grid;place-items:center;background:var(--selected);border-radius:11px;}
+  .model-symbol svg{width:20px;height:20px;color:var(--accent);}
+  .model-copy{flex:1;min-width:0;line-height:1.5;}
+  .model-copy b{font-size:14px;font-weight:600;}
+  .model-copy small{font-size:12px;color:var(--muted);margin-top:2px;}
+  .model-row em{font-size:11px;line-height:20px;font-weight:500;font-style:normal;color:var(--accent);background:var(--selected);border-radius:6px;padding:0 6px;flex:none;}
+  .provider-block>.model-row+.model-row,.provider-block>#stEditor+.model-row{border-top:1px solid var(--border);}
+  .model-row:is(:hover,[aria-expanded=true]){background:var(--soft);}
+  .model-row[aria-expanded=true] svg{transform:rotate(180deg);color:var(--accent);}
+  #stEditor{padding:14px 16px 10px;}
+  #stEditor>label:first-child{margin-top:0;}
+  #settingsView #stEditor .field-pair{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px;}
+  #stEditor .profile-tools{border-top:1px solid var(--border);padding:10px 0 0;margin-top:14px;gap:12px;}
+  #stRemove{margin-right:auto;}
+  #stVisionStatus{font-size:12px;}
+  #modelDialog{z-index:90;backdrop-filter:blur(4px);}
+  #modelDialog .modal{width:456px;max-height:min(82dvh,590px,100%);padding:18px 0 12px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);background:var(--modal-bg);color:var(--text);border-radius:20px;}
+  .model-head{padding:0 18px 14px;}
+  #modelTitle{margin:0;font-size:18px;}
+  #modelClose{background:var(--soft);color:var(--muted);font:22px/1 sans-serif;border-radius:50%;width:34px;height:34px;}
+  .model-filter{margin:0 18px 12px;padding:0 12px;min-height:42px;display:flex;align-items:center;gap:9px;border-radius:11px;border:1px solid var(--border);color:var(--muted);background:var(--soft);}
+  .model-filter:focus-within{border-color:var(--accent);}
+  #modelDialog #modelSearch{min-width:0;width:100%;height:40px;border:0;outline:none;padding:0;box-shadow:none;background:transparent;color:var(--text);font:inherit;font-size:14px;}
+  #modelOptions{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 2px;}
+  #modelOptions .model-row{padding:11px 12px;border-radius:11px;}
+  #modelOptions .model-copy :is(b,small){white-space:normal;overflow-wrap:anywhere;}
+  #modelOptions [aria-pressed=true]{background:var(--selected);color:var(--accent);}
+  #modelOptions [aria-pressed=true] svg{color:var(--accent);}
+  #modelOptions p{text-align:center;color:var(--muted);font-size:14px;padding:24px 0;}
+  #groupSettingsModal .important-row{padding:16px 0 20px;}
+  #groupSettingsModal .important-row:first-child{padding-top:0;}
+  .important-row+.important-row{border-top:1px solid var(--border);}
+  .important-row h4{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:0;}
+  .important-row p{font-size:13px;color:var(--muted);line-height:1.65;margin:6px 0 12px;}
+  .important-row p:empty{display:none;}
+  .important-row>button{min-height:40px;border-radius:10px;padding:9px 16px;}
+  #groupSettingsModal .important-row .btn-danger{background:transparent;color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 42%,var(--border));}
+  #groupSettingsModal .important-row .btn-danger:hover{background:color-mix(in srgb,var(--danger) 10%,var(--panel));}
+  #groupSettingsModal #gsNameField label{margin-top:0;}
+  #gsNameField{margin-bottom:18px;}
+  /* 字号只影响阅读和编辑区域，默认强调色保留各主题原色。 */
+  .msg .bubble :is(.text,.edit-box),.reading-example{font-size:var(--message-size,15px);}
+  .msg.narr .narr-text,.story-act,.story-narr{font-size:max(12px,calc(var(--message-size,15px) - 2px));}
+  .story-act .story-q,.story-narr .story-q{font-size:var(--message-size,15px);}
+  html .msg :is(.story-q,.story-line),html .reading-example .story-q{color:var(--message-accent,#e07a0f);}
+  html[data-theme=dark]{--message-accent:#f08a1e;}
+  html[data-theme=scroll]{--message-accent:#b8531e;}
+  .reading-prefs{border-radius:16px;border:1px solid var(--border);padding:16px;}
+  #settingsView .reading-line,#settingsView .reading-line label{font-size:14px;font-weight:600;margin:0;}
+  #stReadReset,#stFontValue{color:var(--accent);font-size:13px;}
+  .font-slider{color:var(--muted);font-size:12px;margin:7px 0 18px;}
+  .font-slider span:last-child{font-size:19px;}
+  #settingsView .gs-pane #stFontSize{padding:0;background:transparent;border:none;box-shadow:none;accent-color:var(--accent);cursor:pointer;height:32px;}
+  #stColors{display:flex;gap:clamp(3px,2vw,14px);align-items:center;justify-content:flex-start;margin:10px 0 16px;}
+  #stColors button{position:relative;display:grid;place-items:center;height:36px;width:36px;min-width:0;border-radius:50%;}
+  #stColors button::before{content:'';border-radius:50%;width:24px;height:24px;background:var(--swatch,var(--message-accent,#e07a0f));}
+  #stColors button[aria-pressed=true]::before{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--swatch,var(--message-accent,#e07a0f));}
+  #stColors button[aria-pressed=true]::after{content:'✓';position:absolute;color:white;text-shadow:0 1px 3px #0004;font-weight:bold;}
+  .reading-example{line-height:1.7;background:var(--soft);padding:13px 16px;border-radius:12px;}
+  .reading-example .story-act{margin:0;}
+  @media(max-width:780px){
+    #settingsView #stEditor .field-pair{grid-template-columns:minmax(0,1fr);gap:14px;}
+    .model-row,.model-trigger{gap:8px;padding:12px 10px;}
+    .model-trigger .model-symbol{display:none;}
+    #stEditor,.reading-prefs{padding:12px;}
+    #stEditor .profile-tools{gap:8px;}
+    #stEditor .profile-tools button{font-size:12px;}
+    .models-heading{margin-top:18px;}
+    .models-heading h4{font-size:14px;}
+    .provider-name{padding:8px 10px;}
+    .model-line .discover,#stFold,#stAdd{padding-inline:9px;}
+    .capabilities{gap:9px;}
+    #stVisionTest{margin-left:0;}
+    .important-row>button{width:100%;}
+  }
+  .web-sources button small{display:block;color:var(--muted);font-size:11px;margin-top:2px;}
+  .web-sources details,.web-sources>div,.search-billing{font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px;}
+  .web-sources button{padding:8px 0;}
+  .important-row .help-line h4{flex:none;}
+  #stList .model-copy small{white-space:normal;overflow-wrap:anywhere;}
+  #stProfiles small{white-space:normal;overflow-wrap:anywhere;}
+  #settingsView #stEditor .model-line input{min-width:0;}
 </style>
 </head>
 <body>
@@ -1482,6 +1654,7 @@ try{
         <div class="newconv-wrap">
           <button id="btnNewConv" class="icon-btn" title="新建对话"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
           <div id="newConvMenu" class="newconv-menu hidden">
+            <button class="menu-item" data-act="plain">新建聊天</button>
             <button class="menu-item" data-act="dm">新建私聊</button>
             <button class="menu-item" data-act="story">新建群聊</button>
             <button class="menu-item" data-act="continue">续写剧情</button>
@@ -1489,8 +1662,7 @@ try{
           </div>
         </div>
       </div>
-      <label class="conv-filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="convFilter" type="search" aria-label="搜索会话或成员" placeholder="搜索会话或成员" autocomplete="off"></label>
-      <div class="conv-section">会话列表 <span id="convTotal"></span></div>
+      <label class="conv-filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="convFilter" type="search" aria-label="搜索会话或成员" placeholder="搜索会话或成员" autocomplete="off"><span class="conv-total" aria-live="polite">会话 <span id="convTotal"></span></span></label>
       <div id="convList" class="conv-list"></div>
 
     </div>
@@ -1506,10 +1678,20 @@ try{
       </div>
       <div class="settings-scroll">
       <div class="gs-pane" data-pane="model">
-        <label>接口地址（OpenAI 兼容）</label>
+        <label for="stProfiles">默认模型</label>
+        <button type="button" id="stProfiles" class="model-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="modelDialog"></button>
+        <div class="models-heading">
+          <h4>已保存的模型 <span id="stCount"></span></h4>
+          <button type="button" id="stAdd">＋ 添加模型</button>
+        </div>
+        <div id="stList"></div>
+        <div id="stEditor" hidden>
+        <label for="stAlias">显示名称（可选）</label>
+        <input type="text" id="stAlias" maxlength="40" placeholder="如 日常聊天、看图助手">
+        <label>接口地址</label>
         <input type="text" id="stBaseUrl" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false">
         <p class="hint-text">默认官方 DeepSeek 地址，可改成任意 OpenAI 兼容服务的地址（各服务通常以 /v1 结尾）。</p>
-        <label>API Key（全局默认）</label>
+        <label>API Key</label>
         <div class="key-row">
           <input type="password" id="stKey" placeholder="sk-…" autocomplete="off">
           <button id="stToggle" title="显示 / 隐藏">显示</button>
@@ -1523,17 +1705,45 @@ try{
           </div>
           <div>
             <label>上下文长度（字数）</label>
-            <input type="text" id="stCtxLen" placeholder="默认 128000，可填 128k / 1m" autocomplete="off" spellcheck="false">
-            <p class="hint-text">用于估算总结比例和自动总结阈值，可在会话中单独设置。</p>
+            <input type="text" id="stCtxLen" placeholder="默认 1M，可填 128K、0.5M 或数字" autocomplete="off" spellcheck="false">
+            <p class="hint-text">默认 1M（1,000,000）。按估算长度选取历史并计算总结阈值。请根据服务商实际支持的长度调整，可在会话中单独修改。</p>
           </div>
         </div>
+        <div class="capabilities">
+          <strong>输入类型</strong>
+          <label><input id="stText" type="checkbox" checked> 文本</label>
+          <label><input id="stImage" type="checkbox" checked> 图片</label>
+          <button id="stVisionTest" class="btn-ghost" type="button">检测识图</button>
+        </div>
+        <p id="stVisionStatus" class="model-status" role="status"></p>
+        <div class="profile-tools">
+          <button id="stRemove" type="button">删除模型</button>
+          <button id="stDefault" type="button">设为默认</button>
+          <button id="stFold" type="button">收起</button>
+        </div>
+        </div>
         <div class="preference-block">
+          <label class="switch-row">联网搜索
+            <span class="switch"><input id="stWebSearch" type="checkbox" checked><span></span></span>
+          </label>
+          <p class="hint-text">关闭时所有会话暂停联网。聊天默认开启，私聊和群聊默认关闭。追问可沿用上轮公开检索词，客户端会尝试读取相关网页。</p>
+          <label class="switch-row">DeepSeek 搜索与网页读取
+            <span class="switch"><input id="stDeepSearch" type="checkbox"><span></span></span>
+          </label>
+          <p class="search-billing">仅限使用官方 DeepSeek 接口的会话。开启后用该模型的 API Key 调用搜索和最多两次网页读取，可能额外计费。未开启或搜索失败时使用公开搜索引擎。</p>
           <label>思考等级</label>
           <div class="style-opts levels" id="stThinkLevel"></div>
           <p class="hint-text">新聊天默认使用这个等级，已有会话在「API」中单独设置。不同模型支持的等级可能不同。</p>
         </div>
       </div>
       <div class="gs-pane hidden" data-pane="ui">
+        <div class="reading-prefs">
+          <div class="reading-line"><label for="stFontSize">消息字体大小</label><output for="stFontSize" id="stFontValue"></output></div>
+          <div class="font-slider"><span>小</span><input id="stFontSize" type="range" min="12" max="24" step="1" value="15"><span>大</span></div>
+          <div class="reading-line"><span>消息强调色</span><button type="button" id="stReadReset">恢复默认</button></div>
+          <div id="stColors" role="group" aria-label="消息强调色"></div>
+          <div class="reading-example"><span class="story-act">她望着远处的灯塔，轻声说。</span><span class="story-q">“看，最后一班船到了。”</span></div>
+        </div>
         <label>交互动画</label>
         <div class="style-opts" id="stMotion">
           <button data-motion="off">关闭动画</button><button data-motion="less">少量动画</button><button data-motion="full">完整动画</button>
@@ -1606,11 +1816,17 @@ try{
               <h2>角色卡</h2>
               <p>给出名字或性格，让 AI 补全人设。</p>
               <button class="btn-primary" id="btnMeetCard">结识角色卡</button>
-              <label for="tavernWorldPick">从已有世界书生成角色</label>
+              <div class="derive-options">
+                <label for="tavernWorldPick">从已有世界书生成角色</label>
+                <select id="deriveCount" aria-label="生成角色卡数量" class="model-select">
+                  <option value="1">1 张</option><option value="2">2 张</option><option value="3">3 张</option>
+                  <option value="4">4 张</option><option value="5">5 张</option><option value="6">6 张</option>
+                </select>
+              </div>
               <div class="tavern-derive-row"><button type="button" class="inn-pick" id="tavernWorldPick" aria-haspopup="dialog" aria-controls="innPicker"></button><button class="btn-ghost" id="btnDeriveCard">生成角色卡</button></div>
             </div>
             <div class="inn-card">
-              <div class="inn-books" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="inn-books" id="innBooks" aria-hidden="true"></div>
               <h2>世界书</h2>
               <p>从一个灵感出发，生成背景与规则。</p>
               <button class="btn-primary" id="btnMeetWorld">收集世界书</button>
@@ -1779,8 +1995,7 @@ try{
       <button data-tab="break">破甲/提示</button>
       <button data-tab="player">玩家设定</button>
       <button data-tab="api">API</button>
-      <button data-tab="transfer">记忆转移</button>
-      <button data-tab="cleandel">清空/删除</button>
+      <button data-tab="important">重要操作</button>
     </div>
 
     <!-- AI成员 -->
@@ -1820,7 +2035,7 @@ try{
         <div class="tabpane hidden" data-pane="upload">
           <input type="file" id="dmAvFile" accept="image/*">
         </div>
-        <div class="avatar-preview"><div class="char-avatar" id="dmAvPreview"></div></div>
+        <div class="avatar-preview"><div class="char-avatar" id="dmAvPreview"></div><button type="button" class="reset-avatar" id="dmAvReset">重置头像</button></div>
       </div>
       <div class="field-pair">
         <div>
@@ -1854,8 +2069,10 @@ try{
 
     <!-- 世界观 -->
     <div class="gs-pane hidden" data-pane="world">
+      <div id="gsNameField">
       <label id="gsNameLabel">群聊名称</label>
       <input type="text" id="gsName" maxlength="20" placeholder="给这个群起个名字">
+      </div>
       <label id="gsAvLabel">群聊头像</label>
       <div class="avatar-editor">
         <div class="tabs" id="gsAvTabs">
@@ -1897,52 +2114,62 @@ try{
     <!-- 续写剧情 -->
     <!-- API -->
     <div class="gs-pane hidden" data-pane="api">
-      <label>会话 API Key（可选）</label>
-      <div class="key-row">
-        <input type="password" id="gsApiKey" placeholder="留空则用全局 Key" autocomplete="off">
-        <button id="gsApiToggle" title="显示 / 隐藏">显示</button>
-      </div>
-      <label>接口地址（可选）</label>
-      <input type="text" id="gsApiBase" placeholder="如 https://api.deepseek.com/v1，留空用全局" autocomplete="off">
-      <label>模型名称（可选）</label>
-      <input type="text" id="gsModel" placeholder="留空用全局，输入后可识别" autocomplete="off">
+      <label for="gsModel">使用模型</label>
+      <button type="button" id="gsModel" class="model-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="modelDialog"></button>
+      <p class="hint-text">在全局设置中添加或修改模型。选择「跟随默认」会随全局默认模型一起切换。</p>
+      <p id="gsCapabilities" class="model-status"></p>
+      <label class="switch-row">联网搜索
+        <span class="switch"><input id="gsWebSearch" type="checkbox"><span></span></span>
+      </label>
+      <p class="hint-text">时效性问题会自动检索。输入「搜索 关键词」可直接查网页。输入区的「＋ → 搜索」仅查找会话消息。</p>
+      <p id="gsWebStatus" class="model-status"></p>
       <label>上下文长度（字数，可选）</label>
-      <input type="text" id="gsCtxLen" placeholder="留空用全局，可填 128k / 1m" autocomplete="off" spellcheck="false">
-      <p class="hint-text">只影响本聊天的「总结」百分比与自动总结阈值计算；留空则用全局设置的上下文长度。</p>
-      <p class="hint-text" data-help-for="gsApiKey">填写会话 Key 后可单独指定接口地址，留空时使用全局 Key 和全局地址。</p>
-      <p class="hint-text" data-help-for="gsModel">留空时使用全局模型，不能识别。先输入模型名或任意前缀，再点「识别模型」从列表选择。</p>
+      <input type="text" id="gsCtxLen" placeholder="留空跟随模型，可填 128K / 1M" autocomplete="off" spellcheck="false">
+      <p class="hint-text">仅对此会话有效。用于选取历史、估算上下文占用和自动总结阈值。留空跟随模型，实际支持的长度由服务商决定。</p>
       <label>思考等级</label>
       <div class="style-opts levels" id="gsThinkLevel"></div>
       <p class="hint-text" id="gsThinkHint"></p>
       <p class="hint-text">仅对此会话生效。支持的等级以服务商为准。官方 DeepSeek 开启思考时不发送对话温度。</p>
     </div>
 
-    <!-- 记忆转移 -->
-    <div class="gs-pane hidden" data-pane="transfer">
-      <h4>导出会话</h4>
-      <p class="hint-text">备份包含对话记录、成员人设和记忆、世界观与关键词、剧情时间线、成员关键词、玩家设定、群名头像、总结内容等。<b>会话 API Key 会在导出时移除。</b></p>
-      <p class="hint-text">在会话列表点击「＋」→「导入记忆」，选择备份文件即可恢复为独立会话。</p>
-      <button class="btn-primary" id="gsExport" style="margin-top:18px">导出备份文件</button>
-      <p class="hint-text" id="gsTransferMsg" role="status"></p>
-    </div>
-
-    <!-- 清空 / 删除 -->
-    <div class="gs-pane hidden" data-pane="cleandel">
-      <label class="switch-row" style="margin-bottom:8px;">对话记录
-        <span class="danger-info" id="gsClearInfo"></span>
-      </label>
-      <p class="hint-text">清空后会话内的所有消息将被永久删除。确认需等待 5 秒。</p>
-      <button class="btn-danger" id="gsClearRec">清空对话记录</button>
-      <div style="height:1px; background:var(--border); margin:20px 0;"></div>
-      <label class="switch-row" style="margin-bottom:8px;">删除会话</label>
-      <p class="hint-text" id="gsDelHint">删除后可在垃圾桶中恢复最近删除的会话。确认需等待 5 秒。</p>
-      <button class="btn-danger" id="gsDelConv">删除此群聊</button>
+    <div class="gs-pane hidden" data-pane="important">
+      <section class="important-row">
+        <h4>记忆转移</h4>
+        <p class="hint-text">还会保存剧情时间线、成员关键词、玩家设定、群名头像、总结内容等。</p>
+        <p>备份包含对话、角色、记忆和世界设定，不含模型配置或 API Key。恢复时点会话列表的「＋」并选择「导入记忆」。</p>
+        <button class="btn-primary" id="gsExport">导出备份文件</button>
+        <p class="hint-text" id="gsTransferMsg" role="status"></p>
+      </section>
+      <section class="important-row">
+        <h4>清空记录 <span class="danger-info" id="gsClearInfo"></span></h4>
+        <p>永久删除本会话的所有消息。清空前建议先导出备份。</p>
+        <button class="btn-danger" id="gsClearRec">清空对话记录</button>
+      </section>
+      <section class="important-row">
+        <h4>删除会话</h4>
+        <p id="gsDelHint">删除后可在垃圾桶中恢复最近删除的会话。确认需等待 5 秒。</p>
+        <button class="btn-danger" id="gsDelConv">删除此群聊</button>
+      </section>
     </div>
 
     <div class="modal-actions">
       <button class="btn-ghost" id="gsClose">取消</button>
       <button class="btn-primary" id="gsSave">保存</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modelDialog" role="dialog" aria-modal="true" aria-labelledby="modelTitle">
+  <div class="modal">
+    <div class="model-head">
+      <h3 id="modelTitle">选择模型</h3>
+      <button type="button" id="modelClose" aria-label="关闭模型选择">×</button>
+    </div>
+    <div class="model-filter">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="modelSearch" type="search" autocomplete="off" placeholder="搜索模型或接口" aria-label="搜索模型或接口">
+    </div>
+    <div id="modelOptions" role="group" aria-labelledby="modelTitle"></div>
   </div>
 </div>
 
@@ -2007,7 +2234,7 @@ try{
       <div class="tabpane hidden" data-pane="upload">
         <input type="file" id="emFile" accept="image/*">
       </div>
-      <div class="avatar-preview"><div class="char-avatar" id="emPreview"></div></div>
+      <div class="avatar-preview"><div class="char-avatar" id="emPreview"></div><button type="button" class="reset-avatar" id="emAvReset">重置头像</button></div>
     </div>
     <label>设定（人设）</label>
     <textarea id="emPersona" rows="4" placeholder="描述这个人物的性格、说话风格、知识背景等。这段设定只属于该人物，不会与其他人物混用。"></textarea>
@@ -2080,11 +2307,15 @@ try{
     <h3 id="libTitle">角色卡设定</h3>
     <label>名称</label>
     <input type="text" id="libName" maxlength="20" placeholder="给这张卡起个名字">
-    <label>头像（展示主体）</label>
+    <label id="libAvLabel">头像</label>
     <div class="avatar-editor">
       <div class="tabs" id="libAvTabs">
-        <button data-tab="emoji" class="active">二次元</button>
+        <button data-tab="cover" id="libCoverTab" type="button" hidden>风景封面</button>
+        <button data-tab="emoji" id="libPortraitTab" class="active">二次元</button>
         <button data-tab="upload">上传图片</button>
+      </div>
+      <div class="tabpane hidden" data-pane="cover">
+        <div class="cover-grid" id="libCoverGrid"></div>
       </div>
       <div class="tabpane" data-pane="emoji">
         <div class="emoji-grid" id="libEmojiGrid"></div>
@@ -2092,7 +2323,7 @@ try{
       <div class="tabpane hidden" data-pane="upload">
         <input type="file" id="libFile" accept="image/*">
       </div>
-      <div class="avatar-preview"><div class="char-avatar" id="libPreview"></div></div>
+      <div class="avatar-preview"><div class="char-avatar" id="libPreview"></div><button type="button" class="reset-avatar" id="libAvReset">重置头像</button></div>
     </div>
     <div id="libCardFields">
       <label>人设设定</label>
@@ -2335,7 +2566,7 @@ try{
     </div>
     <label>缩放</label>
     <input type="range" id="avCropZoom" min="100" max="400" value="100">
-    <p class="hint-text">按住图片拖动可调整位置；若头像主体不在正中间，先缩放再拖动。</p>
+    <p class="hint-text">按住图片拖动可调整位置。若主体偏离中心，可先缩放再拖动。</p>
     <button class="btn-ghost" id="btnAvCropOrigin">查看原图</button>
     <div class="av-crop-origin hidden" id="avCropOriginBox"><img id="avCropOriginImg" alt=""></div>
     <div class="modal-actions">
